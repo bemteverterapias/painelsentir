@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meu quadro e minha mensagem</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Georgia, "Times New Roman", serif;
+      color: #32291f;
+      background: #e9e4dc;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; min-height: 100vh; padding: 24px; }
+
+    main {
+      width: min(900px, 100%);
+      margin: 0 auto;
+      display: grid;
+      gap: 28px;
+    }
+
+    .quadro-secao { display: grid; justify-items: center; gap: 10px; }
+
+    .quadro-secao h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 3vw, 1.8rem);
+      font-weight: 500;
+    }
+
+    .quadro-miniatura {
+      position: relative;
+      width: min(210px, 48vw);
+      aspect-ratio: var(--proporcao, 210 / 297);
+      overflow: hidden;
+      background: #fff;
+      border: 8px solid #6b4b32;
+      box-shadow: 0 8px 22px #30251d35;
+    }
+
+    .quadro-miniatura.horizontal { --proporcao: 297 / 210; }
+
+    .quadro-miniatura img {
+      position: absolute;
+      display: block;
+      object-fit: cover;
+    }
+
+    .sem-quadro {
+      margin: 0;
+      max-width: 500px;
+      color: #665b50;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .moldura-carta {
+      min-height: 320px;
+      padding: clamp(22px, 5vw, 42px);
+      border: 12px double #8a674a;
+      outline: 1px solid #c5ad95;
+      background: #fffaf0;
+      box-shadow: 0 10px 26px #30251d24;
+    }
+
+    .titulo-quadro {
+      display: block;
+      width: 100%;
+      margin: 0 0 16px;
+      padding: 0 0 8px;
+      border: 0;
+      border-bottom: 1px solid #d9cdbd;
+      outline: 0;
+      background: transparent;
+      color: #32291f;
+      font: 500 clamp(1.25rem, 3vw, 1.65rem) Georgia, "Times New Roman", serif;
+    }
+
+    .titulo-quadro::placeholder { color: #9a8a78; }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 220px;
+      resize: vertical;
+      border: 0;
+      outline: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 35px,
+        #d9cdbd 36px
+      );
+      color: #32291f;
+      font: 1.08rem/36px Georgia, "Times New Roman", serif;
+    }
+
+    textarea::placeholder { color: #9a8a78; }
+
+    @media (max-width: 520px) {
+      body { padding: 16px; }
+      main { gap: 22px; }
+      .moldura-carta { min-height: 280px; border-width: 8px; }
+      textarea { min-height: 190px; font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="quadro-secao" aria-labelledby="tituloQuadro">
+      <h1 id="tituloQuadro">Meu quadro</h1>
+      <div class="quadro-miniatura" id="quadroMiniatura" aria-label="Miniatura do quadro salvo"></div>
+      <p class="sem-quadro" id="semQuadro" hidden>Você ainda não salvou um quadro. Monte e salve seu quadro em <strong>index3.html</strong> para exibi-lo aqui.</p>
+    </section>
+
+    <section class="moldura-carta" aria-labelledby="tituloMensagem">
+      <input class="titulo-quadro" id="tituloQuadroTexto" type="text" placeholder="Nome do quadro" aria-label="Nome do quadro">
+      <textarea id="mensagem" placeholder="Escreva sua mensagem aqui…" aria-label="Mensagem sobre o significado do quadro"></textarea>
+    </section>
+  </main>
+
+  <script>
+    const miniatura = document.getElementById("quadroMiniatura");
+    const aviso = document.getElementById("semQuadro");
+
+    try {
+      const quadro = JSON.parse(localStorage.getItem("quadro-a4-salvo") || "null");
+      if (!quadro || !Array.isArray(quadro.fotos) || quadro.fotos.length === 0) {
+        miniatura.hidden = true;
+        aviso.hidden = false;
+      } else {
+        miniatura.classList.toggle("horizontal", quadro.orientacao === "horizontal");
+        quadro.fotos.forEach((foto) => {
+          const imagem = document.createElement("img");
+          imagem.src = foto.url;
+          imagem.alt = "Foto do quadro";
+          imagem.style.left = foto.left || "0%";
+          imagem.style.top = foto.top || "0%";
+          imagem.style.width = foto.width || "30%";
+          imagem.style.height = foto.height || "";
+          imagem.style.aspectRatio = foto.aspectRatio || "4 / 3";
+          miniatura.appendChild(imagem);
+        });
+      }
+    } catch (_) {
+      miniatura.hidden = true;
+      aviso.hidden = false;
+    }
+  </script>
+</body>
+</html>

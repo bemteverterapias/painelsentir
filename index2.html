@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fotos armazenadas</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f4efe6;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+
+    main {
+      width: min(1200px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2rem 0;
+    }
+
+    h1 { margin: 0 0 .5rem; font-size: clamp(1.6rem, 4vw, 2.4rem); }
+    #estado { margin: 0 0 1.5rem; color: #596579; }
+
+    .fotos {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    .foto-salva {
+      overflow: hidden;
+      border-radius: 10px;
+      background: white;
+      box-shadow: 0 5px 16px #34291d24;
+    }
+
+    .foto-salva img {
+      display: block;
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      background: #e0d8ca;
+    }
+
+    .foto-salva button {
+      width: 100%;
+      border: 0;
+      padding: .7rem 1rem;
+      background: #fff;
+      color: #922d2d;
+      font: 600 .95rem system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    .foto-salva button:hover { background: #fff0f0; }
+
+    @media (max-width: 520px) {
+      main { width: min(100% - 1rem, 1200px); padding-top: 1rem; }
+      .fotos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+      .foto-salva img { height: 160px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Fotos armazenadas</h1>
+    <p id="estado" role="status">Carregando fotos do cache…</p>
+    <section class="fotos" id="fotos" aria-label="Fotos armazenadas"></section>
+  </main>
+
+  <script>
+    const estado = document.getElementById("estado");
+    const galeria = document.getElementById("fotos");
+
+    async function listarFotosSalvas() {
+      const urls = new Set();
+
+      // As URLs no armazenamento local também funcionam ao abrir arquivos file://.
+      try {
+        const salvas = JSON.parse(localStorage.getItem("fotos-salvas-urls") || "[]");
+        salvas.forEach((url) => urls.add(url));
+      } catch (_) {}
+
+      // Inclua chaves do Cache API quando disponível.
+      if ("caches" in window) {
+        try {
+          const cache = await caches.open("fotos-salvas-v1");
+          const chaves = await cache.keys();
+          chaves.forEach((req) => urls.add(req.url));
+        } catch (_) {}
+      }
+
+      if (urls.size === 0) {
+        estado.textContent = "Ainda não há fotos armazenadas. Abra index.html e salve uma foto primeiro.";
+        return;
+      }
+
+      for (const url of urls) {
+        const cartao = document.createElement("article");
+        cartao.className = "foto-salva";
+
+        const imagem = document.createElement("img");
+        imagem.src = url;
+        imagem.alt = "Foto armazenada";
+        imagem.loading = "lazy";
+
+        const remover = document.createElement("button");
+        remover.type = "button";
+        remover.textContent = "Remover foto";
+        remover.addEventListener("click", () => removerFoto(url, cartao));
+
+        cartao.append(imagem, remover);
+        galeria.appendChild(cartao);
+      }
+
+      estado.textContent = `${galeria.children.length} foto(s) armazenada(s).`;
+    }
+
+    async function removerFoto(url, cartao) {
+      try {
+        const salvas = JSON.parse(localStorage.getItem("fotos-salvas-urls") || "[]");
+        localStorage.setItem(
+          "fotos-salvas-urls",
+          JSON.stringify(salvas.filter((item) => item !== url))
+        );
+      } catch (_) {}
+
+      if ("caches" in window) {
+        try {
+          const cache = await caches.open("fotos-salvas-v1");
+          await cache.delete(url);
+        } catch (_) {}
+      }
+
+      cartao.remove();
+      const quantidade = galeria.children.length;
+      estado.textContent = quantidade
+        ? `${quantidade} foto(s) armazenada(s).`
+        : "Não há fotos armazenadas.";
+    }
+
+    listarFotosSalvas();
+  </script>
+</body>
+</html>

@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moldura A4</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #263238;
+      background: #e9e4dc;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      background: #e9e4dc;
+    }
+
+    .pagina {
+      display: grid;
+      grid-template-columns: minmax(105px, 160px) 1fr;
+      grid-template-rows: auto 1fr;
+      gap: 16px 24px;
+      align-items: start;
+    }
+
+    .controles {
+      grid-column: 2;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fotos-salvas {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      display: grid;
+      grid-template-columns: 1fr;
+      align-content: start;
+      gap: 9px;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+    }
+
+    .fotos-salvas img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #d8d0c4;
+      box-shadow: 0 3px 10px #30251d20;
+      cursor: grab;
+    }
+
+    .aviso-fotos {
+      margin: 0;
+      color: #6b6258;
+      font-size: .8rem;
+    }
+
+    label { font-weight: 600; }
+
+    select {
+      padding: 9px 34px 9px 12px;
+      border: 1px solid #b7aa9b;
+      border-radius: 8px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+    }
+
+    .area-moldura {
+      grid-column: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .salvar-quadro {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 18px;
+      background: #527a61;
+      color: #fff;
+      font: 600 1rem system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    .acoes-quadro {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .salvar-quadro:hover { background: #40634d; }
+    .salvar-quadro:focus-visible,
+    .escrever-carta:focus-visible { outline: 3px solid #263238; outline-offset: 2px; }
+
+    .escrever-carta {
+      border: 1px solid #8a674a;
+      border-radius: 8px;
+      padding: 10px 18px;
+      background: #fffaf0;
+      color: #493b2e;
+      font: 600 1rem system-ui, sans-serif;
+      text-decoration: none;
+    }
+
+    .escrever-carta:hover { background: #f3e8d8; }
+
+    .folha-a4 {
+      position: relative;
+      width: min(52vw, 520px);
+      aspect-ratio: 210 / 297;
+      overflow: hidden;
+      background-color: #fff;
+      background-image: radial-gradient(#d8d0c4 0.6px, transparent 0.6px);
+      background-size: 14px 14px;
+      border: 10px solid #6b4b32;
+      outline: 1px solid #d2c4b5;
+      box-shadow: 0 12px 32px #30251d30;
+      transition: width .25s ease, aspect-ratio .25s ease;
+    }
+
+    .folha-a4.destaque-soltar { outline: 3px dashed #527a61; }
+
+    .foto-quadro {
+      position: absolute;
+      width: 30%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border: 0;
+      box-shadow: none;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .foto-quadro:active { cursor: grabbing; }
+
+    .foto-item {
+      position: absolute;
+      width: 30%;
+      aspect-ratio: 4 / 3;
+    }
+
+    .foto-item:not(.selecionada) .redimensionador,
+    .foto-item:not(.selecionada) .alca-largura,
+    .foto-item:not(.selecionada) .alca-altura,
+    .foto-item:not(.selecionada) .excluir-foto { display: none; }
+
+    .foto-item.selecionada { outline: 2px solid #527a61; outline-offset: 3px; }
+
+    .foto-item .foto-quadro {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .redimensionador {
+      position: absolute;
+      right: -6px;
+      bottom: -6px;
+      width: 18px;
+      height: 18px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #527a61;
+      box-shadow: 0 1px 5px #0006;
+      cursor: nwse-resize;
+      touch-action: none;
+    }
+
+    .alca-largura,
+    .alca-altura {
+      position: absolute;
+      z-index: 1;
+      border: 2px solid white;
+      border-radius: 8px;
+      background: #527a61;
+      box-shadow: 0 1px 5px #0006;
+      touch-action: none;
+    }
+
+    .alca-largura {
+      top: 50%;
+      right: -6px;
+      width: 12px;
+      height: 32px;
+      transform: translateY(-50%);
+      cursor: ew-resize;
+    }
+
+    .alca-altura {
+      bottom: -6px;
+      left: 50%;
+      width: 32px;
+      height: 12px;
+      transform: translateX(-50%);
+      cursor: ns-resize;
+    }
+
+    .excluir-foto {
+      position: absolute;
+      top: -9px;
+      right: -9px;
+      display: grid;
+      width: 24px;
+      height: 24px;
+      place-items: center;
+      padding: 0;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #b33a36;
+      color: white;
+      font: 700 16px/1 system-ui, sans-serif;
+      cursor: pointer;
+      box-shadow: 0 1px 5px #0006;
+    }
+
+    .excluir-foto:hover { background: #8e2522; }
+
+    .folha-a4.horizontal {
+      width: min(76vw, 760px);
+      aspect-ratio: 297 / 210;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .pagina { grid-template-columns: 76px 1fr; gap: 12px; }
+      .fotos-salvas { max-height: calc(100vh - 24px); gap: 7px; }
+      .fotos-salvas img { border-radius: 4px; }
+      .controles { flex-wrap: wrap; font-size: .85rem; }
+      select { padding: 7px 24px 7px 9px; }
+      .folha-a4 { width: min(72vw, 420px); border-width: 7px; }
+      .folha-a4.horizontal { width: min(78vw, 600px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="pagina">
+    <aside class="fotos-salvas" id="fotosSalvas" aria-label="Fotos armazenadas">
+      <p class="aviso-fotos" id="avisoFotos">Carregando fotos…</p>
+    </aside>
+
+  <div class="controles">
+    <label for="orientacao">Orientação da moldura:</label>
+    <select id="orientacao">
+      <option value="vertical">Vertical</option>
+      <option value="horizontal">Horizontal</option>
+    </select>
+  </div>
+
+  <main class="area-moldura">
+    <div class="folha-a4" id="folha" aria-label="Moldura A4. Arraste fotos para cá"></div>
+    <div class="acoes-quadro">
+      <button class="salvar-quadro" id="salvarQuadro" type="button">Salvar quadro</button>
+      <a class="escrever-carta" href="index4.html">Escrever carta</a>
+    </div>
+  </main>
+  </div>
+
+  <script>
+    const seletor = document.getElementById("orientacao");
+    const folha = document.getElementById("folha");
+    const listaFotos = document.getElementById("fotosSalvas");
+    const avisoFotos = document.getElementById("avisoFotos");
+    const salvarQuadro = document.getElementById("salvarQuadro");
+    const chaveQuadro = "quadro-a4-salvo";
+
+    seletor.addEventListener("change", () => {
+      folha.classList.toggle("horizontal", seletor.value === "horizontal");
+    });
+
+    async function carregarFotosSalvas() {
+      const urls = new Set();
+      try {
+        JSON.parse(localStorage.getItem("fotos-salvas-urls") || "[]")
+          .forEach((url) => urls.add(url));
+      } catch (_) {}
+
+      if ("caches" in window) {
+        try {
+          const cache = await caches.open("fotos-salvas-v1");
+          (await cache.keys()).forEach((requisicao) => urls.add(requisicao.url));
+        } catch (_) {}
+      }
+
+      avisoFotos.remove();
+      if (urls.size === 0) {
+        avisoFotos.textContent = "Nenhuma foto salva";
+        listaFotos.appendChild(avisoFotos);
+        return;
+      }
+
+      urls.forEach((url) => {
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = "Foto salva";
+        img.loading = "lazy";
+        img.draggable = true;
+        img.addEventListener("dragstart", (evento) => {
+          evento.dataTransfer.setData("text/plain", url);
+          evento.dataTransfer.effectAllowed = "copy";
+        });
+        img.addEventListener("click", () => colocarFoto(url, 0.35, 0.35));
+        listaFotos.appendChild(img);
+      });
+    }
+
+    const retangulo = (elemento) => elemento.getBoundingClientRect();
+
+    function selecionarFoto(item) {
+      document.querySelectorAll(".foto-item.selecionada").forEach((foto) => {
+        foto.classList.remove("selecionada");
+      });
+      if (item) item.classList.add("selecionada");
+    }
+
+    function colocarFoto(url, x, y) {
+      const item = document.createElement("div");
+      item.className = "foto-item";
+      item.style.left = `${Math.max(0, Math.min(x, 0.7)) * 100}%`;
+      item.style.top = `${Math.max(0, Math.min(y, 0.7)) * 100}%`;
+
+      const imagem = document.createElement("img");
+      imagem.className = "foto-quadro";
+      imagem.src = url;
+      imagem.alt = "Foto no quadro";
+      imagem.draggable = false;
+      imagem.addEventListener("click", (evento) => {
+        evento.stopPropagation();
+        selecionarFoto(item);
+      });
+      imagem.addEventListener("pointerdown", iniciarMovimento);
+
+      const excluir = document.createElement("button");
+      excluir.className = "excluir-foto";
+      excluir.type = "button";
+      excluir.textContent = "×";
+      excluir.setAttribute("aria-label", "Excluir foto do quadro");
+      excluir.addEventListener("pointerdown", (evento) => evento.stopPropagation());
+      excluir.addEventListener("click", () => {
+        item.remove();
+      });
+
+      const alca = document.createElement("span");
+      alca.className = "redimensionador";
+      alca.setAttribute("role", "slider");
+      alca.setAttribute("aria-label", "Redimensionar largura e altura proporcionalmente");
+      alca.addEventListener("pointerdown", iniciarRedimensionamento);
+      alca.addEventListener("click", (evento) => evento.stopPropagation());
+
+      const alcaLargura = document.createElement("span");
+      alcaLargura.className = "alca-largura";
+      alcaLargura.setAttribute("role", "slider");
+      alcaLargura.setAttribute("aria-label", "Ajustar largura da foto");
+      alcaLargura.addEventListener("pointerdown", iniciarAjusteDimensao);
+
+      const alcaAltura = document.createElement("span");
+      alcaAltura.className = "alca-altura";
+      alcaAltura.setAttribute("role", "slider");
+      alcaAltura.setAttribute("aria-label", "Ajustar altura da foto");
+      alcaAltura.addEventListener("pointerdown", iniciarAjusteDimensao);
+
+      item.append(imagem, alca, alcaLargura, alcaAltura, excluir);
+      folha.appendChild(item);
+      return item;
+    }
+
+    folha.addEventListener("click", (evento) => {
+      if (evento.target === folha) selecionarFoto(null);
+    });
+
+    document.addEventListener("click", (evento) => {
+      if (!folha.contains(evento.target)) selecionarFoto(null);
+    });
+
+    folha.addEventListener("dragover", (evento) => {
+      evento.preventDefault();
+      evento.dataTransfer.dropEffect = "copy";
+      folha.classList.add("destaque-soltar");
+    });
+
+    folha.addEventListener("dragleave", (evento) => {
+      if (!folha.contains(evento.relatedTarget)) folha.classList.remove("destaque-soltar");
+    });
+
+    folha.addEventListener("drop", (evento) => {
+      evento.preventDefault();
+      folha.classList.remove("destaque-soltar");
+      const url = evento.dataTransfer.getData("text/plain");
+      if (!url) return;
+      const area = retangulo(folha);
+      colocarFoto(url, (evento.clientX - area.left) / area.width, (evento.clientY - area.top) / area.height);
+    });
+
+    function salvarComposicao() {
+      const fotos = [...folha.querySelectorAll(".foto-item")].map((item) => ({
+        url: item.querySelector(".foto-quadro").src,
+        left: item.style.left,
+        top: item.style.top,
+        width: item.style.width || "30%",
+        height: item.style.height || "",
+        aspectRatio: item.style.aspectRatio || "4 / 3"
+      }));
+      const quadro = {
+        orientacao: folha.classList.contains("horizontal") ? "horizontal" : "vertical",
+        fotos
+      };
+
+      try {
+        localStorage.setItem(chaveQuadro, JSON.stringify(quadro));
+        salvarQuadro.textContent = "Quadro salvo";
+        window.setTimeout(() => { salvarQuadro.textContent = "Salvar quadro"; }, 1800);
+      } catch (_) {
+        salvarQuadro.textContent = "Não foi possível salvar";
+      }
+    }
+
+    function restaurarComposicao() {
+      try {
+        const quadro = JSON.parse(localStorage.getItem(chaveQuadro) || "null");
+        if (!quadro || !Array.isArray(quadro.fotos)) return;
+        folha.classList.toggle("horizontal", quadro.orientacao === "horizontal");
+        seletor.value = quadro.orientacao === "horizontal" ? "horizontal" : "vertical";
+        quadro.fotos.forEach((foto) => {
+          const item = colocarFoto(foto.url, 0, 0);
+          item.style.left = foto.left;
+          item.style.top = foto.top;
+          item.style.width = foto.width;
+          if (foto.height) item.style.height = foto.height;
+          if (foto.aspectRatio) item.style.aspectRatio = foto.aspectRatio;
+        });
+      } catch (_) {}
+    }
+
+    salvarQuadro.addEventListener("click", salvarComposicao);
+
+    function iniciarMovimento(evento) {
+      evento.preventDefault();
+      const imagem = evento.currentTarget;
+      const item = imagem.parentElement;
+      selecionarFoto(item);
+      const area = retangulo(folha);
+      const caixa = retangulo(item);
+      const inicioX = evento.clientX;
+      const inicioY = evento.clientY;
+      const leftInicial = (caixa.left - area.left) / area.width;
+      const topInicial = (caixa.top - area.top) / area.height;
+      imagem.setPointerCapture(evento.pointerId);
+
+      function mover(movimento) {
+        const larguraRelativa = caixa.width / area.width;
+        const alturaRelativa = caixa.height / area.height;
+        const left = leftInicial + (movimento.clientX - inicioX) / area.width;
+        const top = topInicial + (movimento.clientY - inicioY) / area.height;
+        item.style.left = `${Math.max(0, Math.min(left, 1 - larguraRelativa)) * 100}%`;
+        item.style.top = `${Math.max(0, Math.min(top, 1 - alturaRelativa)) * 100}%`;
+      }
+
+      function parar() {
+        imagem.removeEventListener("pointermove", mover);
+        imagem.removeEventListener("pointerup", parar);
+        imagem.removeEventListener("pointercancel", parar);
+      }
+
+      imagem.addEventListener("pointermove", mover);
+      imagem.addEventListener("pointerup", parar);
+      imagem.addEventListener("pointercancel", parar);
+    }
+
+    function iniciarRedimensionamento(evento) {
+      evento.preventDefault();
+      evento.stopPropagation();
+      const alca = evento.currentTarget;
+      const item = alca.parentElement;
+      selecionarFoto(item);
+      const area = retangulo(folha);
+      const caixa = retangulo(item);
+      const inicioX = evento.clientX;
+      const inicioY = evento.clientY;
+      const larguraInicial = caixa.width / area.width;
+      const alturaInicial = caixa.height / area.height;
+      const proporcao = caixa.width / caixa.height;
+      alca.setPointerCapture(evento.pointerId);
+
+      function redimensionar(movimento) {
+        const larguraSolta = larguraInicial + ((movimento.clientX - inicioX) + (movimento.clientY - inicioY) * proporcao) / (area.width * (1 + proporcao * proporcao));
+        const largura = Math.max(0.12, Math.min(larguraSolta, 1 - (item.offsetLeft / area.width)));
+        item.style.width = `${largura * 100}%`;
+        item.style.height = "auto";
+        item.style.aspectRatio = "4 / 3";
+        // Evita ultrapassar a borda inferior da moldura.
+        const alturaMaxima = 1 - item.offsetTop / area.height;
+        if (largura / proporcao > alturaMaxima) {
+          item.style.height = `${alturaMaxima * 100}%`;
+          item.style.width = `${alturaMaxima * proporcao * 100}%`;
+        }
+      }
+
+      function parar() {
+        alca.removeEventListener("pointermove", redimensionar);
+        alca.removeEventListener("pointerup", parar);
+        alca.removeEventListener("pointercancel", parar);
+      }
+
+      alca.addEventListener("pointermove", redimensionar);
+      alca.addEventListener("pointerup", parar);
+      alca.addEventListener("pointercancel", parar);
+    }
+
+
+    function iniciarAjusteDimensao(evento) {
+      evento.preventDefault();
+      evento.stopPropagation();
+      const alca = evento.currentTarget;
+      const item = alca.parentElement;
+      selecionarFoto(item);
+      const area = retangulo(folha);
+      const caixa = retangulo(item);
+      const inicioX = evento.clientX;
+      const inicioY = evento.clientY;
+      const larguraInicial = caixa.width / area.width;
+      const alturaInicial = caixa.height / area.height;
+      const ajustarLargura = alca.classList.contains("alca-largura");
+      alca.setPointerCapture(evento.pointerId);
+
+      function redimensionar(movimento) {
+        if (ajustarLargura) {
+          const maxLargura = 1 - item.offsetLeft / area.width;
+          const largura = Math.max(0.12, Math.min(larguraInicial + (movimento.clientX - inicioX) / area.width, maxLargura));
+          item.style.width = `${largura * 100}%`;
+        } else {
+          const maxAltura = 1 - item.offsetTop / area.height;
+          const altura = Math.max(0.09, Math.min(alturaInicial + (movimento.clientY - inicioY) / area.height, maxAltura));
+          item.style.height = `${altura * 100}%`;
+        }
+      }
+
+      function parar() {
+        alca.removeEventListener("pointermove", redimensionar);
+        alca.removeEventListener("pointerup", parar);
+        alca.removeEventListener("pointercancel", parar);
+      }
+
+      alca.addEventListener("pointermove", redimensionar);
+      alca.addEventListener("pointerup", parar);
+      alca.addEventListener("pointercancel", parar);
+    }
+
+    restaurarComposicao();
+    carregarFotosSalvas();
+  </script>
+</body>
+</html>
