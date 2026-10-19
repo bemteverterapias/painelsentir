@@ -22,7 +22,10 @@
     }
 
     h1 { margin: 0 0 .5rem; font-size: clamp(1.6rem, 4vw, 2.4rem); }
-    #estado { margin: 0 0 1.5rem; color: #596579; }
+    #estado { margin: 0 0 1.5rem; color: #596579; }    .montar-quadro { display: inline-flex; align-items: center; justify-content: center; margin: 0 0 1.5rem; border-radius: 999px; padding: .8rem 1.2rem; background: #273c58; color: #fff; font-weight: 600; text-decoration: none; transition: background .2s ease; }
+    .montar-quadro:hover { background: #1d2d42; }
+
+
 
     .fotos {
       display: grid;
@@ -68,6 +71,7 @@
   <main>
     <h1>Fotos armazenadas</h1>
     <p id="estado" role="status">Carregando fotos do cache…</p>
+    <a class="montar-quadro" href="index3.html">Montar quadro</a>
     <section class="fotos" id="fotos" aria-label="Fotos armazenadas"></section>
   </main>
 
