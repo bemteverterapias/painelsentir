@@ -132,30 +132,14 @@
   <script>
     const galeria = document.querySelector(".fotos");
     const quantidadeFotos = 50;
+    const chaveCatalogo = "fotos-catalogo-picsum-v1";
     const chaveUltimaGaleria = "fotos-galeria-ultima-carga";
-    const temas = [
-      { tags: "landscape,nature", alt: "Paisagem" },
-      { tags: "people,portrait", alt: "Pessoa" },
-      { tags: "sports,football", alt: "Esporte" },
-      { tags: "animals,dog", alt: "Animal" },
-      { tags: "wildlife,animals", alt: "Animais na natureza" }
-    ];
 
-    let urlsDaGaleriaAnterior = [];
-    try {
-      urlsDaGaleriaAnterior = JSON.parse(localStorage.getItem(chaveUltimaGaleria) || "[]");
-    } catch (_) {
-      urlsDaGaleriaAnterior = [];
-    }
-
-    const urlsAnteriores = new Set(urlsDaGaleriaAnterior);
-    const candidatos = new Map();
-    while (candidatos.size < 500) {
-      const tema = temas[Math.floor(Math.random() * temas.length)];
-      const lock = Math.floor(Math.random() * 2147483646) + 1;
-      const url = `https://loremflickr.com/800/600/${tema.tags}?lock=${lock}`;
-      if (!candidatos.has(url) && !urlsAnteriores.has(url)) {
-        candidatos.set(url, { url, alt: tema.alt });
+    function lerArmazenamento(chave, padrao) {
+      try {
+        return JSON.parse(localStorage.getItem(chave) || JSON.stringify(padrao));
+      } catch (_) {
+        return padrao;
       }
     }
 
@@ -167,29 +151,87 @@
       return lista;
     };
 
-    const fotosSelecionadas = embaralhar([...candidatos.values()]).slice(0, quantidadeFotos);
-    const linksUsados = new Set();
+    async function buscarCatalogo() {
+      const catalogoSalvo = lerArmazenamento(chaveCatalogo, []);
+      if (Array.isArray(catalogoSalvo) && catalogoSalvo.length >= 100) return catalogoSalvo;
 
-    fotosSelecionadas.forEach(({ url, alt }, indice) => {
-      if (linksUsados.has(url)) return;
-      linksUsados.add(url);
+      const paginas = await Promise.all(
+        Array.from({ length: 5 }, (_, pagina) =>
+          fetch(`https://picsum.photos/v2/list?page=${pagina}&limit=100`).then((resposta) => {
+            if (!resposta.ok) throw new Error("Não foi possível carregar a lista de fotos.");
+            return resposta.json();
+          })
+        )
+      );
 
-      const foto = document.createElement("img");
-      foto.src = url;
-      foto.alt = alt;
-      foto.loading = indice === 0 ? "eager" : "lazy";
-      foto.className = `foto${indice + 1}`;
-      galeria.appendChild(foto);
-    });
+      const catalogoUnico = [...new Map(paginas.flat().map((foto) => [String(foto.id), String(foto.id)])).values()];
+      if (catalogoUnico.length < quantidadeFotos) throw new Error("A lista de fotos veio incompleta.");
 
-    try {
-      localStorage.setItem(chaveUltimaGaleria, JSON.stringify([...linksUsados]));
-    } catch (_) {
-      // A galeria continua funcionando se o navegador bloquear o armazenamento local.
+      try {
+        localStorage.setItem(chaveCatalogo, JSON.stringify(catalogoUnico));
+      } catch (_) {
+        // A lista também pode ser usada sem armazenamento local.
+      }
+      return catalogoUnico;
     }
-    const imagensUnicas = [...galeria.querySelectorAll("img")];
 
+    function criarFotosDeReserva() {
+      const fotos = new Map();
+      while (fotos.size < 500) {
+        const semente = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        const url = `https://picsum.photos/seed/${encodeURIComponent(semente)}/800/600`;
+        fotos.set(url, url);
+      }
+      return [...fotos.keys()];
+    }
+
+    function selecionarFotos(catalogo, anteriores) {
+      const idsAnteriores = new Set(anteriores);
+      let candidatas = catalogo.filter((id) => !idsAnteriores.has(id));
+      if (candidatas.length < quantidadeFotos) candidatas = catalogo;
+
+      return embaralhar([...new Set(candidatas)]).slice(0, quantidadeFotos).map((id) => ({
+        id,
+        url: /^https?:\/\//.test(id) ? id : `https://picsum.photos/id/${id}/800/600`
+      }));
+    }
+
+    async function carregarFotos() {
+      const anteriores = lerArmazenamento(chaveUltimaGaleria, []);
+      let catalogo;
+      try {
+        catalogo = await buscarCatalogo();
+      } catch (_) {
+        catalogo = criarFotosDeReserva();
+      }
+
+      const fotosSelecionadas = selecionarFotos(catalogo, anteriores);
+      const idsExibidos = new Set();
+
+      fotosSelecionadas.forEach(({ id, url }, indice) => {
+        if (idsExibidos.has(id)) return;
+        idsExibidos.add(id);
+
+        const foto = document.createElement("img");
+        foto.src = url;
+        foto.alt = "Fotografia aleatória";
+        foto.loading = indice < 10 ? "eager" : "lazy";
+        foto.className = `foto${indice + 1}`;
+        galeria.appendChild(foto);
+        configurarFoto(foto);
+      });
+
+      try {
+        localStorage.setItem(chaveUltimaGaleria, JSON.stringify([...idsExibidos]));
+      } catch (_) {
+        // A galeria continua funcionando se o navegador bloquear o armazenamento local.
+      }
+
+      organizarFotos();
+    }
     function organizarFotos() {
+      const imagensUnicas = [...galeria.querySelectorAll("img")];
+      if (!imagensUnicas.length) return;
       const colunas = window.innerWidth <= 600 ? 3 : 5;
       const linhas = Math.ceil(imagensUnicas.length / colunas);
 
@@ -202,7 +244,6 @@
       });
     }
 
-    organizarFotos();
     window.addEventListener("resize", organizarFotos);
 
     const modal = document.getElementById("modalFoto");
@@ -211,7 +252,7 @@
     const botaoEscolherOutra = document.getElementById("botaoEscolherOutra");
     let fotoSelecionada = null;
 
-    document.querySelectorAll(".fotos img").forEach((foto) => {
+    function configurarFoto(foto) {
       foto.addEventListener("click", () => {
         fotoSelecionada = foto;
         fotoAmpliada.src = foto.currentSrc || foto.src;
@@ -221,7 +262,9 @@
         modal.classList.add("aberto");
         botaoArmazenar.focus();
       });
-    });
+    }
+
+    carregarFotos();
 
     botaoEscolherOutra.addEventListener("click", () => {
       modal.classList.remove("aberto");
