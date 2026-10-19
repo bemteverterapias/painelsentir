@@ -246,7 +246,18 @@
       if (evento.key === "Escape") modal.classList.remove("aberto");
     });
 
-    botaoArmazenar.addEventListener("click", async () => {
+        const linksDeFotos = new Set();
+    document.querySelectorAll(".fotos img").forEach((foto) => {
+      const url = new URL(foto.src, document.baseURI);
+      const identificador = url.pathname;
+      if (linksDeFotos.has(identificador)) {
+        foto.remove();
+      } else {
+        linksDeFotos.add(identificador);
+      }
+    });
+
+botaoArmazenar.addEventListener("click", async () => {
       if (!fotoSelecionada) return;
       const url = fotoSelecionada.currentSrc || fotoSelecionada.src;
       botaoArmazenar.disabled = true;
