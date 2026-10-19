@@ -142,7 +142,13 @@
         width: clamp(125px, 38vw, 230px);
         height: clamp(115px, 22vh, 190px);
       }
-    }
+    }    .modal-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; }
+    .modal .modal-link { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; padding: .8rem 1.2rem; background: #273c58; color: white; font: 600 1rem system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+    .modal .modal-link:hover { background: #1d2d42; }
+    #botaoEscolherOutra { background: #dfe7f2; }
+    #botaoEscolherOutra:hover { background: #ced9e8; }
+
+
   </style>
 </head>
 <body>
@@ -200,8 +206,11 @@
 
   <div class="modal" id="modalFoto" role="dialog" aria-modal="true" aria-label="Foto selecionada">
     <div class="modal-conteudo">
-      <img id="fotoAmpliada" alt="">
-      <button id="botaoArmazenar" type="button">Armazenar em memória</button>
+      <img id="fotoAmpliada" alt="">      <div class="modal-acoes">
+        <button id="botaoArmazenar" type="button">Armazenar em memória</button>
+        <button id="botaoEscolherOutra" type="button">Escolhe Outra Foto</button>
+      </div>
+      <a class="modal-link" id="linkRevisar" href="index2.html">Revisar Selecionadas</a>
     </div>
   </div>
 
@@ -209,6 +218,7 @@
     const modal = document.getElementById("modalFoto");
     const fotoAmpliada = document.getElementById("fotoAmpliada");
     const botaoArmazenar = document.getElementById("botaoArmazenar");
+    const botaoEscolherOutra = document.getElementById("botaoEscolherOutra");
     let fotoSelecionada = null;
 
     document.querySelectorAll(".fotos img").forEach((foto) => {
@@ -221,7 +231,12 @@
         modal.classList.add("aberto");
         botaoArmazenar.focus();
       });
+    });    botaoEscolherOutra.addEventListener("click", () => {
+      modal.classList.remove("aberto");
+      fotoSelecionada = null;
     });
+
+
 
     modal.addEventListener("click", (evento) => {
       if (evento.target === modal) modal.classList.remove("aberto");
