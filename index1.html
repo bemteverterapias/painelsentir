@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fotos</title>
+  <style>
+    :root { color-scheme: light; background: #f4efe6; }
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      background-color: #f4efe6;
+      background-image: radial-gradient(#b9aa91 0.7px, transparent 0.7px);
+      background-size: 19px 19px;
+    }
+
+    .fotos {
+      position: relative;
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .fotos img {
+      position: absolute;
+      cursor: pointer;
+      display: block;
+      width: clamp(150px, 22vw, 340px);
+      height: clamp(125px, 24vh, 260px);
+      object-fit: cover;
+      transition: transform .2s ease;
+    }
+
+    .fotos img:hover {
+      z-index: 40 !important;
+      transform: rotate(0deg) scale(1.05) !important;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow-y: auto;
+      padding: 1rem;
+      background: rgb(12 15 20 / 82%);
+      backdrop-filter: blur(5px);
+    }
+
+    .modal.aberto { display: flex; }
+
+    .modal-conteudo {
+      display: flex;
+      width: min(900px, 100%);
+      max-height: calc(100vh - 2rem);
+      max-height: calc(100dvh - 2rem);
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .modal img {
+      display: block;
+      max-width: 100%;
+      max-height: calc(100vh - 12rem);
+      max-height: calc(100dvh - 12rem);
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 12px 40px #0008;
+    }
+
+    .modal-acoes {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: .65rem;
+    }
+
+    .modal button,
+    .modal .modal-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 999px;
+      padding: .8rem 1.2rem;
+      background: #fff;
+      color: #172033;
+      font: 600 1rem system-ui, sans-serif;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .modal button:hover,
+    .modal .modal-link:hover { background: #e8edf5; }
+    .modal button:disabled { cursor: default; opacity: .75; }
+
+    #botaoEscolherOutra { background: #dfe7f2; }
+    #botaoEscolherOutra:hover { background: #ced9e8; }
+
+    #linkRevisar { background: #273c58; color: white; }
+    #linkRevisar:hover { background: #1d2d42; }
+
+    @media (max-width: 600px) {
+      .fotos img {
+        width: clamp(125px, 38vw, 230px);
+        height: clamp(115px, 22vh, 190px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="fotos" aria-label="Fotos"></main>
+
+  <div class="modal" id="modalFoto" role="dialog" aria-modal="true" aria-label="Foto selecionada">
+    <div class="modal-conteudo">
+      <img id="fotoAmpliada" alt="">
+      <div class="modal-acoes">
+        <button id="botaoArmazenar" type="button">Armazenar em memória</button>
+        <button id="botaoEscolherOutra" type="button">Escolhe Outra Foto</button>
+      </div>
+      <a class="modal-link" id="linkRevisar" href="index2.html">Revisar Selecionadas</a>
+    </div>
+  </div>
+
+  <script>
+    const galeria = document.querySelector(".fotos");
+    const quantidadeFotos = 50;
+    const chaveCatalogo = "fotos-catalogo-picsum-v1";
+    const chaveUltimaGaleria = "fotos-galeria-ultima-carga";
+
+    function lerArmazenamento(chave, padrao) {
+      try {
+        return JSON.parse(localStorage.getItem(chave) || JSON.stringify(padrao));
+      } catch (_) {
+        return padrao;
+      }
+    }
+
+    const embaralhar = (lista) => {
+      for (let i = lista.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [lista[i], lista[j]] = [lista[j], lista[i]];
+      }
+      return lista;
+    };
+
+    async function buscarCatalogo() {
+      const catalogoSalvo = lerArmazenamento(chaveCatalogo, []);
+      if (Array.isArray(catalogoSalvo) && catalogoSalvo.length >= 100) return catalogoSalvo;
+
+      const paginas = await Promise.all(
+        Array.from({ length: 5 }, (_, pagina) =>
+          fetch(`https://picsum.photos/v2/list?page=${pagina}&limit=100`).then((resposta) => {
+            if (!resposta.ok) throw new Error("Não foi possível carregar a lista de fotos.");
+            return resposta.json();
+          })
+        )
+      );
+
+      const catalogoUnico = [...new Map(paginas.flat().map((foto) => [String(foto.id), String(foto.id)])).values()];
+      if (catalogoUnico.length < quantidadeFotos) throw new Error("A lista de fotos veio incompleta.");
+
+      try {
+        localStorage.setItem(chaveCatalogo, JSON.stringify(catalogoUnico));
+      } catch (_) {
+        // A lista também pode ser usada sem armazenamento local.
+      }
+      return catalogoUnico;
+    }
+
+    function criarFotosDeReserva() {
+      const fotos = new Map();
+      while (fotos.size < 500) {
+        const semente = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        const url = `https://picsum.photos/seed/${encodeURIComponent(semente)}/800/600`;
+        fotos.set(url, url);
+      }
+      return [...fotos.keys()];
+    }
+
+    function selecionarFotos(catalogo, anteriores) {
+      const idsAnteriores = new Set(anteriores);
+      let candidatas = catalogo.filter((id) => !idsAnteriores.has(id));
+      if (candidatas.length < quantidadeFotos) candidatas = catalogo;
+
+      return embaralhar([...new Set(candidatas)]).slice(0, quantidadeFotos).map((id) => ({
+        id,
+        url: /^https?:\/\//.test(id) ? id : `https://picsum.photos/id/${id}/800/600`
+      }));
+    }
+
+    async function carregarFotos() {
+      const anteriores = lerArmazenamento(chaveUltimaGaleria, []);
+      let catalogo;
+      try {
+        catalogo = await buscarCatalogo();
+      } catch (_) {
+        catalogo = criarFotosDeReserva();
+      }
+
+      const fotosSelecionadas = selecionarFotos(catalogo, anteriores);
+      const idsExibidos = new Set();
+
+      fotosSelecionadas.forEach(({ id, url }, indice) => {
+        if (idsExibidos.has(id)) return;
+        idsExibidos.add(id);
+
+        const foto = document.createElement("img");
+        foto.src = url;
+        foto.alt = "Fotografia aleatória";
+        foto.loading = indice < 10 ? "eager" : "lazy";
+        foto.className = `foto${indice + 1}`;
+        galeria.appendChild(foto);
+        configurarFoto(foto);
+      });
+
+      try {
+        localStorage.setItem(chaveUltimaGaleria, JSON.stringify([...idsExibidos]));
+      } catch (_) {
+        // A galeria continua funcionando se o navegador bloquear o armazenamento local.
+      }
+
+      organizarFotos();
+    }
+    function organizarFotos() {
+      const imagensUnicas = [...galeria.querySelectorAll("img")];
+      if (!imagensUnicas.length) return;
+      const colunas = window.innerWidth <= 600 ? 3 : 5;
+      const linhas = Math.ceil(imagensUnicas.length / colunas);
+
+      imagensUnicas.forEach((imagem, indice) => {
+        const coluna = indice % colunas;
+        const linha = Math.floor(indice / colunas);
+        imagem.style.left = `${coluna * (100 / colunas) - 3}%`;
+        imagem.style.top = `${linha * (100 / linhas) - 2}%`;
+        imagem.style.zIndex = String((indice * 7) % imagensUnicas.length + 1);
+      });
+    }
+
+    window.addEventListener("resize", organizarFotos);
+
+    const modal = document.getElementById("modalFoto");
+    const fotoAmpliada = document.getElementById("fotoAmpliada");
+    const botaoArmazenar = document.getElementById("botaoArmazenar");
+    const botaoEscolherOutra = document.getElementById("botaoEscolherOutra");
+    let fotoSelecionada = null;
+
+    function configurarFoto(foto) {
+      foto.addEventListener("click", () => {
+        fotoSelecionada = foto;
+        fotoAmpliada.src = foto.currentSrc || foto.src;
+        fotoAmpliada.alt = foto.alt;
+        botaoArmazenar.textContent = "Armazenar em memória";
+        botaoArmazenar.disabled = false;
+        modal.classList.add("aberto");
+        botaoArmazenar.focus();
+      });
+    }
+
+    carregarFotos();
+
+    botaoEscolherOutra.addEventListener("click", () => {
+      modal.classList.remove("aberto");
+      fotoSelecionada = null;
+    });
+
+    modal.addEventListener("click", (evento) => {
+      if (evento.target === modal) modal.classList.remove("aberto");
+    });
+
+    document.addEventListener("keydown", (evento) => {
+      if (evento.key === "Escape") modal.classList.remove("aberto");
+    });
+
+    botaoArmazenar.addEventListener("click", async () => {
+      if (!fotoSelecionada) return;
+      const url = fotoSelecionada.currentSrc || fotoSelecionada.src;
+      botaoArmazenar.disabled = true;
+      botaoArmazenar.textContent = "Armazenando…";
+
+      try {
+        // Guarde primeiro a URL para que a lista funcione também em file://.
+        const salvas = JSON.parse(localStorage.getItem("fotos-salvas-urls") || "[]");
+        if (!salvas.includes(url)) salvas.push(url);
+        localStorage.setItem("fotos-salvas-urls", JSON.stringify(salvas));
+
+        // Quando permitido (HTTPS/localhost), armazene também o arquivo da imagem.
+        if ("caches" in window) {
+          try {
+            const cache = await caches.open("fotos-salvas-v1");
+            const resposta = await fetch(url, { mode: "cors" });
+            if (resposta.ok && resposta.type !== "opaque") await cache.put(url, resposta);
+          } catch (_) {
+            // A URL continua salva e pode ser listada, mesmo se o cache de arquivo falhar.
+          }
+        }
+
+        botaoArmazenar.textContent = "Foto armazenada";
+      } catch (erro) {
+        botaoArmazenar.textContent = "Não foi possível armazenar neste navegador";
+        botaoArmazenar.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
