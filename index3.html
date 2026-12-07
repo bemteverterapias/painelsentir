@@ -152,6 +152,7 @@
       position: absolute;
       width: 30%;
       aspect-ratio: 4 / 3;
+      overflow: hidden;
     }
 
     .foto-item:not(.selecionada) .redimensionador,
@@ -235,6 +236,124 @@
       aspect-ratio: 297 / 210;
     }
 
+    .visualizador-foto {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgb(15 20 27 / 88%);
+      backdrop-filter: blur(5px);
+    }
+
+    .visualizador-foto.aberto { display: flex; }
+
+    .visualizador-conteudo {
+      position: relative;
+      display: flex;
+      width: min(1100px, 100%);
+      max-height: 90vh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .visualizador-conteudo img {
+      display: block;
+      max-width: 100%;
+      max-height: calc(90vh - 160px);
+      object-fit: contain;
+      border-radius: 6px;
+      box-shadow: 0 18px 60px #0008;
+    }
+
+    .area-recorte {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      max-height: 100%;
+      line-height: 0;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .area-recorte img {
+      pointer-events: none;
+    }
+
+    .selecao-recorte {
+      position: absolute;
+      inset: 0;
+      display: none;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .selecao-recorte.visivel { display: block; }
+    .selecao-recorte .escurecer-fora { fill: rgb(8 12 17 / 58%); }
+    .selecao-recorte .furo-recorte { fill: #000; stroke: #000; stroke-width: 8; stroke-linejoin: round; }
+    .selecao-recorte .linha-recorte { fill: rgb(255 255 255 / 8%); stroke: #fff; stroke-width: 4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+
+    .acoes-recorte {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .acoes-recorte button {
+      min-height: 42px;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 16px;
+      background: #527a61;
+      color: #fff;
+      font: 600 .95rem system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    .acoes-recorte button:hover:not(:disabled) { background: #40634d; }
+    .acoes-recorte button:disabled { cursor: not-allowed; opacity: .55; }
+
+    .acoes-recorte .cancelar-recorte {
+      border: 1px solid #d7dce2;
+      background: #fff;
+      color: #263238;
+    }
+
+    .acoes-recorte .cancelar-recorte:hover { background: #e8edf5; }
+
+    .instrucao-recorte {
+      margin: 0;
+      color: #fff;
+      font: 500 .85rem/1.4 system-ui, sans-serif;
+      text-align: center;
+    }
+
+    .fechar-visualizador {
+      position: absolute;
+      top: 0;
+      right: 0;
+      z-index: 1;
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid #ffffff70;
+      border-radius: 50%;
+      background: #fff;
+      color: #172033;
+      font: 700 1.5rem/1 system-ui, sans-serif;
+      cursor: pointer;
+      box-shadow: 0 3px 12px #0005;
+    }
+
+    .fechar-visualizador:hover { background: #e8edf5; }
+
     @media (max-width: 600px) {
       body { padding: 12px; }
       .pagina { grid-template-columns: 76px 1fr; gap: 12px; }
@@ -270,13 +389,180 @@
   </main>
   </div>
 
+  <div class="visualizador-foto" id="visualizadorFoto" role="dialog" aria-modal="true" aria-label="Foto ampliada">
+    <div class="visualizador-conteudo">
+      <button class="fechar-visualizador" id="fecharVisualizador" type="button" aria-label="Fechar foto ampliada">×</button>
+      <div class="area-recorte" id="areaRecorte">
+        <img id="fotoAmpliada" alt="Foto ampliada do quadro">
+        <svg class="selecao-recorte" id="selecaoRecorte" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <mask id="mascaraRecorte" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+              <rect width="1000" height="1000" fill="#fff"></rect>
+              <path class="furo-recorte" id="furoRecorte"></path>
+            </mask>
+          </defs>
+          <rect class="escurecer-fora" width="1000" height="1000" mask="url(#mascaraRecorte)"></rect>
+          <path class="linha-recorte" id="linhaRecorte"></path>
+        </svg>
+      </div>
+      <p class="instrucao-recorte" id="instrucaoRecorte">Contorne com o mouse a área que deseja manter.</p>
+      <div class="acoes-recorte">
+        <button id="aplicarRecorte" type="button" disabled>Aplicar recorte</button>
+        <button class="cancelar-recorte" id="cancelarRecorte" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const seletor = document.getElementById("orientacao");
     const folha = document.getElementById("folha");
     const listaFotos = document.getElementById("fotosSalvas");
     const avisoFotos = document.getElementById("avisoFotos");
     const salvarQuadro = document.getElementById("salvarQuadro");
+    const visualizador = document.getElementById("visualizadorFoto");
+    const fotoAmpliada = document.getElementById("fotoAmpliada");
+    const fecharVisualizador = document.getElementById("fecharVisualizador");
+    const areaRecorte = document.getElementById("areaRecorte");
+    const selecaoRecorte = document.getElementById("selecaoRecorte");
+    const furoRecorte = document.getElementById("furoRecorte");
+    const linhaRecorte = document.getElementById("linhaRecorte");
+    const aplicarRecorte = document.getElementById("aplicarRecorte");
+    const cancelarRecorte = document.getElementById("cancelarRecorte");
+    const instrucaoRecorte = document.getElementById("instrucaoRecorte");
     const chaveQuadro = "quadro-a4-salvo";
+    let imagemDoQuadro = null;
+    let inicioRecorte = null;
+    let selecaoAtual = null;
+    let pontosRecorte = [];
+
+    function ampliarFoto(imagem) {
+      imagemDoQuadro = imagem;
+      fotoAmpliada.src = imagem.currentSrc || imagem.src;
+      selecaoAtual = null;
+      inicioRecorte = null;
+      pontosRecorte = [];
+      selecaoRecorte.classList.remove("visivel");
+      furoRecorte.setAttribute("d", "");
+      linhaRecorte.setAttribute("d", "");
+      aplicarRecorte.disabled = true;
+      instrucaoRecorte.textContent = "Contorne com o mouse a área que deseja manter.";
+      visualizador.classList.add("aberto");
+      fecharVisualizador.focus();
+    }
+
+    function fecharFotoAmpliada() {
+      visualizador.classList.remove("aberto");
+      fotoAmpliada.removeAttribute("src");
+      imagemDoQuadro = null;
+      inicioRecorte = null;
+      selecaoAtual = null;
+      pontosRecorte = [];
+      selecaoRecorte.classList.remove("visivel");
+      furoRecorte.setAttribute("d", "");
+      linhaRecorte.setAttribute("d", "");
+      aplicarRecorte.disabled = true;
+    }
+
+    fecharVisualizador.addEventListener("click", fecharFotoAmpliada);
+    cancelarRecorte.addEventListener("click", fecharFotoAmpliada);
+    visualizador.addEventListener("click", (evento) => {
+      if (evento.target === visualizador) fecharFotoAmpliada();
+    });
+    document.addEventListener("keydown", (evento) => {
+      if (evento.key === "Escape" && visualizador.classList.contains("aberto")) fecharFotoAmpliada();
+    });
+
+    function pontoNaFoto(evento) {
+      const area = areaRecorte.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (evento.clientX - area.left) / area.width)),
+        y: Math.max(0, Math.min(1, (evento.clientY - area.top) / area.height))
+      };
+    }
+
+    function caminhoSelecao(fechar = false) {
+      if (!pontosRecorte.length) return "";
+      const segmentos = pontosRecorte.map((ponto, indice) =>
+        `${indice === 0 ? "M" : "L"} ${(ponto.x * 1000).toFixed(1)} ${(ponto.y * 1000).toFixed(1)}`
+      );
+      if (fechar) segmentos.push("Z");
+      return segmentos.join(" ");
+    }
+
+    function atualizarSelecao(fechar = false) {
+      if (pontosRecorte.length < 3) return;
+      const xs = pontosRecorte.map((ponto) => ponto.x);
+      const ys = pontosRecorte.map((ponto) => ponto.y);
+      const x = Math.min(...xs);
+      const y = Math.min(...ys);
+      const largura = Math.max(...xs) - x;
+      const altura = Math.max(...ys) - y;
+      const caminho = caminhoSelecao(fechar);
+      selecaoAtual = { pontos: pontosRecorte.map((ponto) => ({ ...ponto })), x, y, largura, altura };
+      furoRecorte.setAttribute("d", caminho);
+      linhaRecorte.setAttribute("d", caminho);
+      selecaoRecorte.classList.add("visivel");
+      aplicarRecorte.disabled = !fechar || largura < 0.02 || altura < 0.02;
+      instrucaoRecorte.textContent = aplicarRecorte.disabled
+        ? "Continue contornando a área e solte o mouse para fechar a seleção."
+        : "Contorno fechado. Clique em Aplicar recorte para remover o fundo externo.";
+    }
+
+    areaRecorte.addEventListener("pointerdown", (evento) => {
+      if (evento.button !== 0 || !fotoAmpliada.naturalWidth) return;
+      evento.preventDefault();
+      inicioRecorte = pontoNaFoto(evento);
+      pontosRecorte = [inicioRecorte];
+      areaRecorte.setPointerCapture(evento.pointerId);
+      selecaoAtual = null;
+      aplicarRecorte.disabled = true;
+      atualizarSelecao();
+    });
+
+    areaRecorte.addEventListener("pointermove", (evento) => {
+      if (!inicioRecorte) return;
+      const ponto = pontoNaFoto(evento);
+      const anterior = pontosRecorte[pontosRecorte.length - 1];
+      const dx = (ponto.x - anterior.x) * areaRecorte.clientWidth;
+      const dy = (ponto.y - anterior.y) * areaRecorte.clientHeight;
+      // Amostra o movimento com mais precisão para acompanhar contornos pequenos.
+      if (Math.hypot(dx, dy) >= 1.5) {
+        pontosRecorte.push(ponto);
+        atualizarSelecao();
+      }
+    });
+
+    function finalizarSelecao(evento) {
+      if (!inicioRecorte) return;
+      const ponto = pontoNaFoto(evento);
+      const anterior = pontosRecorte[pontosRecorte.length - 1];
+      if (Math.hypot((ponto.x - anterior.x) * areaRecorte.clientWidth, (ponto.y - anterior.y) * areaRecorte.clientHeight) >= 1) {
+        pontosRecorte.push(ponto);
+      }
+      atualizarSelecao(true);
+      inicioRecorte = null;
+    }
+    areaRecorte.addEventListener("pointerup", finalizarSelecao);
+    areaRecorte.addEventListener("pointercancel", finalizarSelecao);
+
+    aplicarRecorte.addEventListener("click", () => {
+      if (!imagemDoQuadro || !selecaoAtual || aplicarRecorte.disabled) return;
+      if (!fotoAmpliada.complete || !fotoAmpliada.naturalWidth) {
+        instrucaoRecorte.textContent = "A foto ainda está carregando. Tente novamente em instantes.";
+        return;
+      }
+      const recorte = {
+        pontos: selecaoAtual.pontos,
+        x: selecaoAtual.x,
+        y: selecaoAtual.y,
+        largura: selecaoAtual.largura,
+        altura: selecaoAtual.altura,
+        proporcao: (fotoAmpliada.naturalWidth * selecaoAtual.largura) /
+          (fotoAmpliada.naturalHeight * selecaoAtual.altura)
+      };
+      aplicarRecorteNaImagem(imagemDoQuadro.parentElement, recorte);
+      fecharFotoAmpliada();
+    });
 
     seletor.addEventListener("change", () => {
       folha.classList.toggle("horizontal", seletor.value === "horizontal");
@@ -327,6 +613,24 @@
       if (item) item.classList.add("selecionada");
     }
 
+    function aplicarRecorteNaImagem(item, recorte) {
+      const imagem = item.querySelector(".foto-quadro");
+      const pontos = Array.isArray(recorte.pontos) ? recorte.pontos : [
+        { x: recorte.x, y: recorte.y },
+        { x: recorte.x + recorte.largura, y: recorte.y },
+        { x: recorte.x + recorte.largura, y: recorte.y + recorte.altura },
+        { x: recorte.x, y: recorte.y + recorte.altura }
+      ];
+      item.dataset.recorte = JSON.stringify({ ...recorte, pontos });
+      item.style.aspectRatio = String(recorte.proporcao);
+      item.style.height = "auto";
+      imagem.style.width = `${100 / recorte.largura}%`;
+      imagem.style.height = `${100 / recorte.altura}%`;
+      imagem.style.left = `${(-recorte.x / recorte.largura) * 100}%`;
+      imagem.style.top = `${(-recorte.y / recorte.altura) * 100}%`;
+      imagem.style.clipPath = `polygon(${pontos.map((ponto) => `${ponto.x * 100}% ${ponto.y * 100}%`).join(", ")})`;
+    }
+
     function colocarFoto(url, x, y) {
       const item = document.createElement("div");
       item.className = "foto-item";
@@ -335,12 +639,19 @@
 
       const imagem = document.createElement("img");
       imagem.className = "foto-quadro";
+      imagem.crossOrigin = "anonymous";
       imagem.src = url;
       imagem.alt = "Foto no quadro";
       imagem.draggable = false;
       imagem.addEventListener("click", (evento) => {
         evento.stopPropagation();
         selecionarFoto(item);
+      });
+      imagem.addEventListener("dblclick", (evento) => {
+        evento.preventDefault();
+        evento.stopPropagation();
+        selecionarFoto(item);
+        ampliarFoto(imagem);
       });
       imagem.addEventListener("pointerdown", iniciarMovimento);
 
@@ -412,7 +723,8 @@
         top: item.style.top,
         width: item.style.width || "30%",
         height: item.style.height || "",
-        aspectRatio: item.style.aspectRatio || "4 / 3"
+        aspectRatio: item.style.aspectRatio || "4 / 3",
+        recorte: item.dataset.recorte ? JSON.parse(item.dataset.recorte) : null
       }));
       const quadro = {
         orientacao: folha.classList.contains("horizontal") ? "horizontal" : "vertical",
@@ -441,6 +753,7 @@
           item.style.width = foto.width;
           if (foto.height) item.style.height = foto.height;
           if (foto.aspectRatio) item.style.aspectRatio = foto.aspectRatio;
+          if (foto.recorte) aplicarRecorteNaImagem(item, foto.recorte);
         });
       } catch (_) {}
     }
