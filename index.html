@@ -102,6 +102,24 @@
     button:hover { background: #1d2d42; transform: translateY(-1px); }
     button:focus-visible { outline: 3px solid #9eb4cf; outline-offset: 3px; }
 
+    .mensagem {
+      display: none;
+      margin: -.35rem 0 0;
+      border-radius: 10px;
+      padding: .65rem .8rem;
+      background: #fff0f0;
+      color: #922d2d;
+      font-size: .9rem;
+      line-height: 1.4;
+    }
+
+    .mensagem.visivel { display: block; }
+
+    #voucher { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.1rem; letter-spacing: .12em; text-transform: uppercase; }
+    #voucher::placeholder { letter-spacing: .04em; }
+    input[aria-invalid="true"] { border-color: #d08b8b; }
+    button:disabled { opacity: .7; cursor: progress; transform: none; }
+
     .nota {
       margin: 1.15rem 0 0;
       color: #778394;
@@ -131,26 +149,93 @@
     </div>
     <p class="sobrelinha">Mural de Expressão</p>
     <h1>Entre no seu mural</h1>
-    <p class="descricao">Acesse seu espaço para guardar fotos e criar um quadro cheio de significado.</p>
+    <p class="descricao">Use o código do seu voucher para acessar seu espaço e criar um quadro cheio de significado.</p>
 
-    <form id="formularioLogin">
-      <label for="email">E-mail
-        <input id="email" name="email" type="email" placeholder="voce@exemplo.com" autocomplete="username" required>
+    <form id="formularioLogin" novalidate>
+      <label for="voucher">Código do voucher
+        <input id="voucher" name="voucher" type="text" placeholder="Ex.: ABCD2345" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" required aria-describedby="mensagem">
       </label>
-      <label for="senha">Senha
-        <input id="senha" name="senha" type="password" placeholder="Sua senha" autocomplete="current-password" required>
-      </label>
-      <button type="submit">Entrar</button>
+      <p class="mensagem" id="mensagem" role="alert" aria-live="polite"></p>
+      <button id="entrar" type="submit">Entrar</button>
     </form>
 
-    <p class="nota">Tela demonstrativa: os dados são validados no navegador e não são enviados a um servidor.</p>
+    <p class="nota">Digite o código do voucher que você recebeu. Cada voucher pode ser usado uma única vez.</p>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    document.getElementById("formularioLogin").addEventListener("submit", (evento) => {
+    const SUPABASE_URL = "https://otrxfrleaoyatzzrkonn.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_OqWM4yKOGODi62d2AQ_UnA_-7zDDweQ";
+
+    const formulario = document.getElementById("formularioLogin");
+    const campo = document.getElementById("voucher");
+    const mensagem = document.getElementById("mensagem");
+    const botao = document.getElementById("entrar");
+    const banco = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+    function mostrarErro(texto) {
+      mensagem.textContent = texto;
+      mensagem.classList.add("visivel");
+      campo.setAttribute("aria-invalid", "true");
+    }
+
+    function limparErro() {
+      mensagem.textContent = "";
+      mensagem.classList.remove("visivel");
+      campo.removeAttribute("aria-invalid");
+    }
+
+    campo.addEventListener("input", () => {
+      campo.value = campo.value.toUpperCase().replace(/\s+/g, "");
+      limparErro();
+    });
+
+    formulario.addEventListener("submit", async (evento) => {
       evento.preventDefault();
-      if (!evento.currentTarget.reportValidity()) return;
-      window.location.href = "index1.html";
+      limparErro();
+
+      const codigo = campo.value.trim().toUpperCase();
+      if (!codigo) {
+        mostrarErro("Digite o código do voucher.");
+        campo.focus();
+        return;
+      }
+
+      if (!banco) {
+        mostrarErro("Não foi possível conectar. Verifique sua internet e tente de novo.");
+        return;
+      }
+
+      botao.disabled = true;
+      botao.textContent = "Verificando…";
+
+      try {
+        const { data, error } = await banco.rpc("use_voucher", { p_code: codigo });
+
+        if (error) {
+          mostrarErro("Não foi possível validar o voucher agora. Tente novamente em instantes.");
+          return;
+        }
+
+        if (data === "ok") {
+          sessionStorage.setItem("voucher", codigo);
+          window.location.href = "index1.html";
+          return;
+        }
+
+        if (data === "used") {
+          mostrarErro("Este voucher já foi utilizado.");
+        } else {
+          mostrarErro("Voucher inválido. Confira o código e tente novamente.");
+        }
+        campo.focus();
+        campo.select();
+      } catch (_) {
+        mostrarErro("Não foi possível validar o voucher agora. Tente novamente em instantes.");
+      } finally {
+        botao.disabled = false;
+        botao.textContent = "Entrar";
+      }
     });
   </script>
 </body>

@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4efe6">
+  <title>Vouchers | Bem-te-vi Mural de Expressão</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #1c2d40;
+      background: #f4efe6;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+
+    main {
+      width: min(960px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2rem 0 3rem;
+    }
+
+    h1 { margin: 0 0 .35rem; font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: -.03em; }
+    .descricao { margin: 0 0 1.5rem; color: #596579; }
+
+    .barra {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      margin-bottom: 1rem;
+    }
+
+    #estado { margin: 0; color: #596579; font-size: .95rem; }
+
+    .botao {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      border: 0;
+      border-radius: 999px;
+      padding: .8rem 1.3rem;
+      background: #273c58;
+      color: #fff;
+      font: 600 1rem inherit;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background .2s ease;
+    }
+
+    .botao:hover { background: #1d2d42; }
+    .botao:disabled { opacity: .6; cursor: progress; }
+
+    .aviso {
+      display: none;
+      margin: 0 0 1rem;
+      border: 1px solid #e7b4b4;
+      border-radius: 12px;
+      padding: .85rem 1rem;
+      background: #fff0f0;
+      color: #922d2d;
+      line-height: 1.45;
+    }
+
+    .aviso.visivel { display: block; }
+    .aviso.sucesso { border-color: #b7d8bf; background: #eef8f0; color: #23643a; }
+
+    .tabela-wrap {
+      overflow-x: auto;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 5px 16px #34291d24;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    th, td { padding: .85rem 1rem; text-align: left; white-space: nowrap; }
+
+    th {
+      background: #f8f5ef;
+      color: #68778b;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    tbody tr + tr td { border-top: 1px solid #eee8de; }
+    tbody tr.novo td { background: #f2f8f3; }
+
+    .codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.05rem; font-weight: 600; letter-spacing: .08em; }
+
+    .selo {
+      display: inline-block;
+      border-radius: 999px;
+      padding: .2rem .65rem;
+      font-size: .82rem;
+      font-weight: 600;
+    }
+
+    .selo.ativo { background: #e3f1e6; color: #23643a; }
+    .selo.usado { background: #ecebe8; color: #6b6f76; }
+
+    .copiar {
+      border: 1px solid #d9dfe6;
+      border-radius: 8px;
+      padding: .35rem .7rem;
+      background: #fff;
+      color: #273c58;
+      font: 600 .85rem inherit;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .copiar:hover { background: #f4f6f9; }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    .vazio td { padding: 2rem 1rem; color: #68778b; text-align: center; white-space: normal; }
+
+    @media (max-width: 520px) {
+      main { width: calc(100% - 1rem); padding-top: 1rem; }
+      th, td { padding: .7rem .65rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Vouchers</h1>
+    <p class="descricao">Crie e acompanhe os códigos de acesso ao mural.</p>
+
+    <div class="barra">
+      <button class="botao" id="novo" type="button">+ Novo voucher</button>
+      <p id="estado" role="status">Carregando vouchers…</p>
+    </div>
+
+    <p class="aviso" id="aviso" role="alert"></p>
+
+    <div class="tabela-wrap">
+      <table aria-label="Vouchers cadastrados">
+        <thead>
+          <tr>
+            <th scope="col">Código</th>
+            <th scope="col">Criado em</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="sr-only">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody id="linhas"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://otrxfrleaoyatzzrkonn.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_OqWM4yKOGODi62d2AQ_UnA_-7zDDweQ";
+    // Sem 0/O e 1/I/L para evitar confusão ao digitar o código.
+    const ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    const TAMANHO_CODIGO = 8;
+
+    const estado = document.getElementById("estado");
+    const aviso = document.getElementById("aviso");
+    const linhas = document.getElementById("linhas");
+    const botaoNovo = document.getElementById("novo");
+    const formatoData = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+    let banco = null;
+    let vouchers = [];
+
+    function mostrarAviso(texto, tipo = "erro") {
+      aviso.textContent = texto;
+      aviso.className = `aviso visivel${tipo === "sucesso" ? " sucesso" : ""}`;
+    }
+
+    function esconderAviso() { aviso.className = "aviso"; }
+
+    function explicarErro(erro, acao) {
+      const permissao = erro && (erro.code === "42501" || /row-level security|permission denied/i.test(erro.message || ""));
+      if (permissao) {
+        return `Não foi possível ${acao}: o banco ainda não permite esse acesso (falta configurar as regras de segurança da tabela vouchers).`;
+      }
+      return `Não foi possível ${acao}: ${erro && erro.message ? erro.message : "erro desconhecido"}.`;
+    }
+
+    function gerarCodigo() {
+      const bytes = new Uint32Array(TAMANHO_CODIGO);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, (n) => ALFABETO[n % ALFABETO.length]).join("");
+    }
+
+    function renderizar(idDestaque) {
+      linhas.replaceChildren();
+
+      if (vouchers.length === 0) {
+        const tr = document.createElement("tr");
+        tr.className = "vazio";
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.textContent = "Nenhum voucher cadastrado. Clique em “Novo voucher” para criar o primeiro.";
+        tr.appendChild(td);
+        linhas.appendChild(tr);
+        estado.textContent = "0 vouchers";
+        return;
+      }
+
+      for (const v of vouchers) {
+        const tr = document.createElement("tr");
+        if (v.id === idDestaque) tr.className = "novo";
+
+        const codigo = document.createElement("td");
+        codigo.className = "codigo";
+        codigo.textContent = v.code;
+
+        const data = document.createElement("td");
+        data.textContent = v.created_at ? formatoData.format(new Date(v.created_at)) : "—";
+
+        const status = document.createElement("td");
+        const selo = document.createElement("span");
+        selo.className = `selo ${v.is_activated ? "ativo" : "usado"}`;
+        selo.textContent = v.is_activated ? "Ativo" : "Usado";
+        status.appendChild(selo);
+
+        const acoes = document.createElement("td");
+        const copiar = document.createElement("button");
+        copiar.type = "button";
+        copiar.className = "copiar";
+        copiar.textContent = "Copiar";
+        copiar.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(v.code);
+            copiar.textContent = "Copiado!";
+            setTimeout(() => { copiar.textContent = "Copiar"; }, 1500);
+          } catch (_) {
+            mostrarAviso("Não foi possível copiar. Selecione o código e copie manualmente.");
+          }
+        });
+        acoes.appendChild(copiar);
+
+        tr.append(codigo, data, status, acoes);
+        linhas.appendChild(tr);
+      }
+
+      const ativos = vouchers.filter((v) => v.is_activated).length;
+      estado.textContent = `${vouchers.length} voucher(s): ${ativos} ativo(s), ${vouchers.length - ativos} usado(s)`;
+    }
+
+    async function carregar() {
+      const { data, error } = await banco
+        .from("vouchers")
+        .select("id, code, created_at, is_activated")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        estado.textContent = "Erro ao carregar";
+        mostrarAviso(explicarErro(error, "carregar os vouchers"));
+        return;
+      }
+
+      vouchers = data || [];
+      renderizar();
+    }
+
+    async function criarVoucher() {
+      esconderAviso();
+      botaoNovo.disabled = true;
+      botaoNovo.textContent = "Criando…";
+
+      try {
+        // Tenta de novo se, por acaso, o código gerado já existir.
+        for (let tentativa = 0; tentativa < 3; tentativa++) {
+          const { data, error } = await banco
+            .from("vouchers")
+            .insert({ code: gerarCodigo(), is_activated: true })
+            .select("id, code, created_at, is_activated")
+            .single();
+
+          if (!error) {
+            vouchers.unshift(data);
+            renderizar(data.id);
+            mostrarAviso(`Voucher ${data.code} criado.`, "sucesso");
+            return;
+          }
+
+          if (error.code !== "23505") {
+            mostrarAviso(explicarErro(error, "criar o voucher"));
+            return;
+          }
+        }
+        mostrarAviso("Não foi possível gerar um código único. Tente novamente.");
+      } finally {
+        botaoNovo.disabled = false;
+        botaoNovo.textContent = "+ Novo voucher";
+      }
+    }
+
+    botaoNovo.addEventListener("click", criarVoucher);
+
+    if (!window.supabase) {
+      estado.textContent = "Erro ao carregar";
+      botaoNovo.disabled = true;
+      mostrarAviso("Não foi possível carregar a biblioteca do Supabase. Verifique a conexão com a internet.");
+    } else {
+      banco = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      carregar();
+    }
+  </script>
+</body>
+</html>
