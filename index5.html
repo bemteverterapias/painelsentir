@@ -116,6 +116,10 @@
     }
 
     .copiar:hover { background: #f4f6f9; }
+    .copiar:disabled { opacity: .6; cursor: progress; }
+    .acoes-celula { display: flex; gap: .5rem; }
+    .baixar { border-color: #273c58; background: #273c58; color: #fff; }
+    .baixar:hover { background: #1d2d42; }
 
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -155,6 +159,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script>
     const SUPABASE_URL = "https://otrxfrleaoyatzzrkonn.supabase.co";
     const SUPABASE_KEY = "sb_publishable_OqWM4yKOGODi62d2AQ_UnA_-7zDDweQ";
@@ -238,7 +243,20 @@
             mostrarAviso("Não foi possível copiar. Selecione o código e copie manualmente.");
           }
         });
-        acoes.appendChild(copiar);
+        const celula = document.createElement("div");
+        celula.className = "acoes-celula";
+        celula.appendChild(copiar);
+
+        // Só vouchers já usados podem ter documento salvo.
+        if (!v.is_activated) {
+          const baixar = document.createElement("button");
+          baixar.type = "button";
+          baixar.className = "copiar baixar";
+          baixar.textContent = "Baixar PDF";
+          baixar.addEventListener("click", () => baixarDocumento(v.code, baixar));
+          celula.appendChild(baixar);
+        }
+        acoes.appendChild(celula);
 
         tr.append(codigo, data, status, acoes);
         linhas.appendChild(tr);
@@ -246,6 +264,70 @@
 
       const ativos = vouchers.filter((v) => v.is_activated).length;
       estado.textContent = `${vouchers.length} voucher(s): ${ativos} ativo(s), ${vouchers.length - ativos} usado(s)`;
+    }
+
+
+    function tamanhoImagem(dataUrl) {
+      return new Promise((resolve, reject) => {
+        const imagem = new Image();
+        imagem.onload = () => resolve({ w: imagem.naturalWidth, h: imagem.naturalHeight });
+        imagem.onerror = reject;
+        imagem.src = dataUrl;
+      });
+    }
+
+    // Coloca a imagem numa página A4 (retrato ou paisagem), centralizada com margem.
+    async function adicionarPagina(pdf, base64, primeira) {
+      const dataUrl = `data:image/jpeg;base64,${base64}`;
+      const { w, h } = await tamanhoImagem(dataUrl);
+      const orientacao = w > h ? "landscape" : "portrait";
+      if (!primeira) pdf.addPage("a4", orientacao);
+      const larguraPagina = pdf.internal.pageSize.getWidth();
+      const alturaPagina = pdf.internal.pageSize.getHeight();
+      const margem = 10;
+      const escala = Math.min((larguraPagina - margem * 2) / w, (alturaPagina - margem * 2) / h);
+      const lw = w * escala;
+      const lh = h * escala;
+      pdf.addImage(dataUrl, "JPEG", (larguraPagina - lw) / 2, (alturaPagina - lh) / 2, lw, lh);
+    }
+
+    async function baixarDocumento(codigo, botao) {
+      esconderAviso();
+      if (!window.jspdf) {
+        mostrarAviso("Não foi possível carregar o gerador de PDF. Verifique a conexão com a internet.");
+        return;
+      }
+
+      botao.disabled = true;
+      botao.textContent = "Gerando…";
+      try {
+        const { data, error } = await banco.rpc("get_voucher_document", { p_code: codigo });
+        if (error) {
+          mostrarAviso(explicarErro(error, "buscar o documento"));
+          return;
+        }
+
+        const documento = Array.isArray(data) ? data[0] : data;
+        if (!documento || !documento.frame || !documento.letter) {
+          mostrarAviso(`O voucher ${codigo} ainda não tem documento salvo. Ele é criado quando a pessoa clica em “Encerrar experiência”.`);
+          return;
+        }
+
+        const limpar = (texto) => String(texto).replace(/^data:[^,]*,/, "").replace(/\s+/g, "");
+        const quadro = limpar(documento.frame);
+        const carta = limpar(documento.letter);
+
+        const { w, h } = await tamanhoImagem(`data:image/jpeg;base64,${quadro}`);
+        const pdf = new window.jspdf.jsPDF({ orientation: w > h ? "landscape" : "portrait", unit: "mm", format: "a4" });
+        await adicionarPagina(pdf, quadro, true);
+        await adicionarPagina(pdf, carta, false);
+        pdf.save(`painel-sentir-${codigo}.pdf`);
+      } catch (_) {
+        mostrarAviso("Não foi possível gerar o PDF deste documento.");
+      } finally {
+        botao.disabled = false;
+        botao.textContent = "Baixar PDF";
+      }
     }
 
     async function carregar() {
