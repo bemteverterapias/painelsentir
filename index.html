@@ -30,39 +30,44 @@
 
     .cartao {
       width: min(100%, 440px);
-      padding: clamp(1.6rem, 6vw, 3rem);
+      padding: clamp(1.5rem, 5vw, 2.6rem) clamp(1.6rem, 6vw, 3rem) clamp(1.6rem, 6vw, 2.6rem);
       border: 1px solid rgb(39 60 88 / 10%);
       border-radius: 24px;
-      background: rgb(255 255 255 / 88%);
+      background: rgb(255 255 255 / 92%);
       box-shadow: 0 24px 70px rgb(48 45 38 / 12%);
       backdrop-filter: blur(12px);
+      text-align: center;
     }
 
     .marca {
       display: grid;
-      width: 52px;
-      height: 52px;
-      margin-bottom: 1.8rem;
+      width: 148px;
+      height: 148px;
+      margin: 0 auto 1.15rem;
       place-items: center;
-      border-radius: 16px;
-      background: #273c58;
-      color: white;
-      font-size: 1.65rem;
+    }
+
+    .marca img {
+      display: block;
+      width: 148px;
+      height: 148px;
+      object-fit: contain;
+      border-radius: 50%;
     }
 
     .sobrelinha {
-      margin: 0 0 .55rem;
+      margin: 0 0 .45rem;
       color: #68778b;
       font-size: .78rem;
       font-weight: 700;
-      letter-spacing: .12em;
+      letter-spacing: .14em;
       text-transform: uppercase;
     }
 
-    h1 { margin: 0; font-size: clamp(1.8rem, 7vw, 2.35rem); letter-spacing: -.04em; }
-    .descricao { margin: .65rem 0 1.8rem; color: #68778b; line-height: 1.55; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 6.5vw, 2.2rem); letter-spacing: -.04em; }
+    .descricao { margin: .65rem auto 1.7rem; max-width: 32ch; color: #68778b; line-height: 1.55; }
 
-    form { display: grid; gap: 1rem; }
+    form { display: grid; gap: 1rem; text-align: left; }
 
     label { display: grid; gap: .45rem; font-size: .9rem; font-weight: 650; }
 
@@ -108,7 +113,9 @@
     @media (max-height: 680px) {
       body { padding: 1rem; }
       .cartao { padding: 1.35rem; }
-      .marca { width: 44px; height: 44px; margin-bottom: 1rem; }
+      .marca,
+      .marca img { width: 112px; height: 112px; }
+      .marca { margin-bottom: .7rem; }
       .descricao { margin: .45rem 0 1rem; }
       form { gap: .7rem; }
       input { min-height: 44px; }
@@ -119,8 +126,10 @@
 </head>
 <body>
   <main class="cartao">
-    <div class="marca" aria-hidden="true">✦</div>
-    <p class="sobrelinha">Bem-te-vi</p>
+    <div class="marca">
+      <img src="assets/logo-bem-te-ver.png" alt="Bem Te Ver — terapias integrativas e psicoterapia transpessoal">
+    </div>
+    <p class="sobrelinha">Mural de Expressão</p>
     <h1>Entre no seu mural</h1>
     <p class="descricao">Acesse seu espaço para guardar fotos e criar um quadro cheio de significado.</p>
 
