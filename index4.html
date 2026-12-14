@@ -100,7 +100,18 @@
 
     textarea::placeholder { color: #9a8a78; }
 
-    .acoes { display: flex; justify-content: center; }
+    .acoes { display: grid; justify-items: center; gap: 12px; padding-bottom: 12px; }
+
+    .status-encerrar {
+      margin: 0;
+      max-width: 520px;
+      color: #665b50;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .status-encerrar.erro { color: #922d2d; }
+    .status-encerrar.sucesso { color: #3d6b45; }
 
     .encerrar {
       min-height: 50px;
@@ -117,6 +128,7 @@
     }
 
     .encerrar:hover { background: #563b27; transform: translateY(-1px); }
+    .encerrar:disabled { opacity: .65; cursor: progress; transform: none; }
     .encerrar:focus-visible { outline: 3px solid #c5ad95; outline-offset: 3px; }
 
     @media (max-width: 520px) {
@@ -142,14 +154,243 @@
 
     <div class="acoes">
       <button class="encerrar" id="encerrar" type="button">Encerrar experiência</button>
+      <p class="status-encerrar" id="statusEncerrar" role="status" aria-live="polite"></p>
     </div>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    document.getElementById("encerrar").addEventListener("click", () => {
-      if (!confirm("Deseja encerrar a experiência? Você voltará para a tela de entrada.")) return;
-      sessionStorage.clear();
-      window.location.href = "index.html";
+    const SUPABASE_URL = "https://otrxfrleaoyatzzrkonn.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_OqWM4yKOGODi62d2AQ_UnA_-7zDDweQ";
+    const botaoEncerrar = document.getElementById("encerrar");
+    const statusEncerrar = document.getElementById("statusEncerrar");
+
+    function mostrarStatus(texto, tipo = "") {
+      statusEncerrar.textContent = texto;
+      statusEncerrar.className = `status-encerrar${tipo ? " " + tipo : ""}`;
+    }
+
+    function carregarImagem(url) {
+      return new Promise((resolve) => {
+        const imagem = new Image();
+        imagem.crossOrigin = "anonymous";
+        imagem.onload = () => resolve(imagem);
+        imagem.onerror = () => resolve(null);
+        imagem.src = url;
+      });
+    }
+
+    function lerProporcao(valor) {
+      if (!valor) return 4 / 3;
+      const partes = String(valor).split("/").map((parte) => parseFloat(parte));
+      if (partes.length === 2 && partes[0] > 0 && partes[1] > 0) return partes[0] / partes[1];
+      return partes[0] > 0 ? partes[0] : 4 / 3;
+    }
+
+    // Desenha a imagem preenchendo o retângulo, como object-fit: cover.
+    function desenharCobrindo(ctx, imagem, x, y, w, h) {
+      const escala = Math.max(w / imagem.naturalWidth, h / imagem.naturalHeight);
+      const sw = w / escala;
+      const sh = h / escala;
+      const sx = (imagem.naturalWidth - sw) / 2;
+      const sy = (imagem.naturalHeight - sh) / 2;
+      ctx.drawImage(imagem, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    // Recria o quadro A4 salvo em index3.html numa imagem JPEG.
+    async function gerarImagemQuadro(quadro) {
+      const horizontal = quadro.orientacao === "horizontal";
+      const W = horizontal ? 1754 : 1240;
+      const H = horizontal ? 1240 : 1754;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+
+      for (const foto of quadro.fotos) {
+        const imagem = await carregarImagem(foto.url);
+        if (!imagem) continue;
+
+        const x = (parseFloat(foto.left) || 0) / 100 * W;
+        const y = (parseFloat(foto.top) || 0) / 100 * H;
+        const w = (parseFloat(foto.width) || 30) / 100 * W;
+        const h = foto.height && foto.height.endsWith("%")
+          ? parseFloat(foto.height) / 100 * H
+          : w / lerProporcao(foto.aspectRatio);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+
+        const r = foto.recorte;
+        if (r && r.largura > 0 && r.altura > 0) {
+          const iw = w / r.largura;
+          const ih = h / r.altura;
+          const ix = x - r.x * iw;
+          const iy = y - r.y * ih;
+          if (Array.isArray(r.pontos) && r.pontos.length >= 3) {
+            ctx.beginPath();
+            r.pontos.forEach((ponto, indice) => {
+              const px = ix + ponto.x * iw;
+              const py = iy + ponto.y * ih;
+              if (indice === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            });
+            ctx.closePath();
+            ctx.clip();
+          }
+          desenharCobrindo(ctx, imagem, ix, iy, iw, ih);
+        } else {
+          desenharCobrindo(ctx, imagem, x, y, w, h);
+        }
+        ctx.restore();
+      }
+
+      return canvas.toDataURL("image/jpeg", 0.88);
+    }
+
+    function quebrarLinhas(ctx, texto, larguraMaxima) {
+      const linhas = [];
+      for (const paragrafo of texto.split("\n")) {
+        const palavras = paragrafo.split(/\s+/).filter(Boolean);
+        if (palavras.length === 0) { linhas.push(""); continue; }
+        let atual = "";
+        for (const palavra of palavras) {
+          const teste = atual ? `${atual} ${palavra}` : palavra;
+          if (ctx.measureText(teste).width <= larguraMaxima || !atual) {
+            atual = teste;
+          } else {
+            linhas.push(atual);
+            atual = palavra;
+          }
+        }
+        linhas.push(atual);
+      }
+      return linhas;
+    }
+
+    // Gera uma imagem da carta (nome do quadro + mensagem), no estilo da página.
+    function gerarImagemCarta(titulo, mensagem) {
+      const W = 1240;
+      const margem = 60;
+      const borda = 24;
+      const interno = margem + borda + 60;
+      const alturaLinha = 60;
+      const fonteTexto = '36px Georgia, "Times New Roman", serif';
+      const fonteTitulo = '500 54px Georgia, "Times New Roman", serif';
+
+      const medidor = document.createElement("canvas").getContext("2d");
+      medidor.font = fonteTexto;
+      const linhas = quebrarLinhas(medidor, mensagem || "", W - interno * 2);
+      const totalLinhas = Math.max(linhas.length, 6);
+
+      const inicioTexto = interno + 54 + 50;
+      const H = inicioTexto + totalLinhas * alturaLinha + interno;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#e9e4dc";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#fffaf0";
+      ctx.fillRect(margem, margem, W - margem * 2, H - margem * 2);
+
+      ctx.strokeStyle = "#8a674a";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(margem + 3, margem + 3, W - margem * 2 - 6, H - margem * 2 - 6);
+      ctx.strokeRect(margem + borda - 3, margem + borda - 3, W - (margem + borda - 3) * 2, H - (margem + borda - 3) * 2);
+
+      ctx.fillStyle = "#32291f";
+      ctx.textBaseline = "alphabetic";
+      ctx.font = fonteTitulo;
+      ctx.fillText(titulo || "Sem título", interno, interno + 54, W - interno * 2);
+
+      ctx.strokeStyle = "#d9cdbd";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(interno, interno + 74);
+      ctx.lineTo(W - interno, interno + 74);
+      ctx.stroke();
+
+      ctx.font = fonteTexto;
+      for (let i = 0; i < totalLinhas; i++) {
+        const base = inicioTexto + (i + 1) * alturaLinha;
+        ctx.beginPath();
+        ctx.moveTo(interno, base + 12);
+        ctx.lineTo(W - interno, base + 12);
+        ctx.stroke();
+        if (linhas[i]) ctx.fillText(linhas[i], interno, base);
+      }
+
+      return canvas.toDataURL("image/jpeg", 0.9);
+    }
+
+    function semPrefixo(dataUrl) {
+      return dataUrl.slice(dataUrl.indexOf(",") + 1);
+    }
+
+    botaoEncerrar.addEventListener("click", async () => {
+      const codigo = sessionStorage.getItem("voucher") || localStorage.getItem("voucher-atual");
+      if (!codigo) {
+        mostrarStatus("Não encontramos o voucher desta sessão. Entre novamente pela tela inicial para salvar sua experiência.", "erro");
+        return;
+      }
+
+      let quadro = null;
+      try { quadro = JSON.parse(localStorage.getItem("quadro-a4-salvo") || "null"); } catch (_) {}
+      if (!quadro || !Array.isArray(quadro.fotos) || quadro.fotos.length === 0) {
+        mostrarStatus("Monte e salve seu quadro antes de encerrar a experiência.", "erro");
+        return;
+      }
+
+      if (!confirm("Deseja encerrar a experiência? Seu quadro e sua carta serão salvos.")) return;
+
+      if (!window.supabase) {
+        mostrarStatus("Não foi possível conectar. Verifique sua internet e tente de novo.", "erro");
+        return;
+      }
+
+      botaoEncerrar.disabled = true;
+      botaoEncerrar.textContent = "Salvando…";
+      mostrarStatus("Salvando seu quadro e sua carta…");
+
+      try {
+        const imagemQuadro = await gerarImagemQuadro(quadro);
+        const imagemCarta = gerarImagemCarta(
+          document.getElementById("tituloQuadroTexto").value.trim(),
+          document.getElementById("mensagem").value
+        );
+
+        const banco = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const { data, error } = await banco.rpc("save_voucher_document", {
+          p_code: codigo,
+          p_frame: semPrefixo(imagemQuadro),
+          p_letter: semPrefixo(imagemCarta)
+        });
+
+        if (error) throw error;
+        if (data !== "ok") {
+          mostrarStatus("Não encontramos o voucher desta sessão. Entre novamente pela tela inicial.", "erro");
+          return;
+        }
+
+        mostrarStatus("Sua experiência foi salva. Obrigado!", "sucesso");
+        sessionStorage.clear();
+        localStorage.removeItem("voucher-atual");
+        setTimeout(() => { window.location.href = "index.html"; }, 2000);
+      } catch (_) {
+        mostrarStatus("Não foi possível salvar agora. Tente novamente em instantes.", "erro");
+      } finally {
+        if (!statusEncerrar.classList.contains("sucesso")) {
+          botaoEncerrar.disabled = false;
+          botaoEncerrar.textContent = "Encerrar experiência";
+        } else {
+          botaoEncerrar.textContent = "Experiência encerrada";
+        }
+      }
     });
 
     const miniatura = document.getElementById("quadroMiniatura");

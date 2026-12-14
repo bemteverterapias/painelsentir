@@ -218,6 +218,7 @@
 
         if (data === "ok") {
           sessionStorage.setItem("voucher", codigo);
+          localStorage.setItem("voucher-atual", codigo);
           window.location.href = "index1.html";
           return;
         }
