@@ -100,6 +100,25 @@
 
     textarea::placeholder { color: #9a8a78; }
 
+    .acoes { display: flex; justify-content: center; }
+
+    .encerrar {
+      min-height: 50px;
+      border: 0;
+      border-radius: 999px;
+      padding: .8rem 1.8rem;
+      background: #6b4b32;
+      color: #fffaf0;
+      font: 500 1.05rem Georgia, "Times New Roman", serif;
+      letter-spacing: .02em;
+      cursor: pointer;
+      box-shadow: 0 6px 16px #30251d30;
+      transition: background .2s ease, transform .2s ease;
+    }
+
+    .encerrar:hover { background: #563b27; transform: translateY(-1px); }
+    .encerrar:focus-visible { outline: 3px solid #c5ad95; outline-offset: 3px; }
+
     @media (max-width: 520px) {
       body { padding: 16px; }
       main { gap: 22px; }
@@ -120,9 +139,19 @@
       <input class="titulo-quadro" id="tituloQuadroTexto" type="text" placeholder="Nome do quadro" aria-label="Nome do quadro">
       <textarea id="mensagem" placeholder="Escreva sua mensagem aqui…" aria-label="Mensagem sobre o significado do quadro"></textarea>
     </section>
+
+    <div class="acoes">
+      <button class="encerrar" id="encerrar" type="button">Encerrar experiência</button>
+    </div>
   </main>
 
   <script>
+    document.getElementById("encerrar").addEventListener("click", () => {
+      if (!confirm("Deseja encerrar a experiência? Você voltará para a tela de entrada.")) return;
+      sessionStorage.clear();
+      window.location.href = "index.html";
+    });
+
     const miniatura = document.getElementById("quadroMiniatura");
     const aviso = document.getElementById("semQuadro");
 
