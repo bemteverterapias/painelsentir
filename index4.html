@@ -49,6 +49,8 @@
       object-fit: cover;
     }
 
+    .quadro-miniatura img.quadro-pronto { inset: 0; width: 100%; height: 100%; }
+
     .sem-quadro {
       margin: 0;
       max-width: 500px;
@@ -403,16 +405,16 @@
         aviso.hidden = false;
       } else {
         miniatura.classList.toggle("horizontal", quadro.orientacao === "horizontal");
-        quadro.fotos.forEach((foto) => {
+        // Usa a mesma imagem que é salva no banco, já com os recortes aplicados.
+        gerarImagemQuadro(quadro).then((dataUrl) => {
           const imagem = document.createElement("img");
-          imagem.src = foto.url;
-          imagem.alt = "Foto do quadro";
-          imagem.style.left = foto.left || "0%";
-          imagem.style.top = foto.top || "0%";
-          imagem.style.width = foto.width || "30%";
-          imagem.style.height = foto.height || "";
-          imagem.style.aspectRatio = foto.aspectRatio || "4 / 3";
+          imagem.className = "quadro-pronto";
+          imagem.src = dataUrl;
+          imagem.alt = "Quadro montado";
           miniatura.appendChild(imagem);
+        }).catch(() => {
+          miniatura.hidden = true;
+          aviso.hidden = false;
         });
       }
     } catch (_) {
