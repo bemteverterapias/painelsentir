@@ -16,7 +16,7 @@
 
   <header class="topo-app">
     <a class="marca-pequena" href="/home"><img src="/assets/logo-bem-te-ver.png" alt="">Bem Te Ver</a>
-    <a class="sair" href="/">Sair</a>
+    <button class="avatar" id="abrirMenu" type="button" aria-haspopup="dialog" aria-controls="menuUsuario" aria-expanded="false" aria-label="Abrir menu do usuário"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#e4efe9"/><circle cx="24" cy="19" r="8.5" fill="#83b29c"/><path d="M8 46c1.5-9.5 8-15 16-15s14.5 5.5 16 15" fill="#83b29c"/></svg></button>
   </header>
 
   <main class="inicio">
@@ -49,5 +49,47 @@
       </div>
     </section>
   </main>
+
+  <div class="menu-fundo" id="menuFundo"></div>
+  <aside class="menu-usuario" id="menuUsuario" role="dialog" aria-modal="true" aria-label="Menu do usuário">
+    <button class="menu-fechar" id="fecharMenu" type="button" aria-label="Fechar menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="menu-perfil">
+      <span class="avatar"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#e4efe9"/><circle cx="24" cy="19" r="8.5" fill="#83b29c"/><path d="M8 46c1.5-9.5 8-15 16-15s14.5 5.5 16 15" fill="#83b29c"/></svg></span>
+      <strong id="nomeUsuario">Paciente Bem Te Ver</strong>
+      <span id="emailUsuario">seu e-mail aparecerá aqui</span>
+    </div>
+    <ul class="menu-opcoes">
+      <li><a href="#" id="meusDados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.3-7 8-7s7 2.5 8 7"/></svg>Meus dados<span class="breve">Em breve</span></a></li>
+      <li><a class="sair-opcao" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Sair</a></li>
+    </ul>
+    <p class="menu-rodape">Bem Te Ver Terapias</p>
+  </aside>
+
+  <script>
+    // Somente interface: nome, e-mail e foto virão da conta do usuário quando o login for ligado ao Supabase.
+    const botaoAbrir = document.getElementById("abrirMenu");
+    const botaoFechar = document.getElementById("fecharMenu");
+    const fundo = document.getElementById("menuFundo");
+
+    function abrirMenu() {
+      document.body.classList.add("menu-aberto");
+      botaoAbrir.setAttribute("aria-expanded", "true");
+      botaoFechar.focus();
+    }
+
+    function fecharMenu() {
+      document.body.classList.remove("menu-aberto");
+      botaoAbrir.setAttribute("aria-expanded", "false");
+      botaoAbrir.focus();
+    }
+
+    botaoAbrir.addEventListener("click", abrirMenu);
+    botaoFechar.addEventListener("click", fecharMenu);
+    fundo.addEventListener("click", fecharMenu);
+    document.addEventListener("keydown", (evento) => {
+      if (evento.key === "Escape" && document.body.classList.contains("menu-aberto")) fecharMenu();
+    });
+    document.getElementById("meusDados").addEventListener("click", (evento) => evento.preventDefault());
+  </script>
 </body>
 </html>
