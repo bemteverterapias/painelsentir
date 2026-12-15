@@ -112,7 +112,7 @@
     .barra-salvas {
       position: fixed;
       top: 50%;
-      right: 16px;
+      left: 16px;
       z-index: 500;
       display: flex;
       width: 116px;
@@ -265,7 +265,7 @@
     }
 
     @media (max-width: 600px) {
-      .barra-salvas { right: 8px; width: 88px; padding: .6rem .45rem; }
+      .barra-salvas { left: 8px; width: 88px; padding: .6rem .45rem; }
       .barra-remover { opacity: 1; }
     }
 
@@ -284,7 +284,7 @@
     <div class="barra-topo">
       <p class="barra-titulo">Salvas</p>
       <span class="barra-contador" id="barraContador" aria-label="Quantidade de fotos armazenadas">0</span>
-      <button class="barra-alternar" id="barraAlternar" type="button" aria-expanded="true" aria-label="Recolher barra de fotos">›</button>
+      <button class="barra-alternar" id="barraAlternar" type="button" aria-expanded="true" aria-label="Recolher barra de fotos">‹</button>
     </div>
     <p class="barra-vazia" id="barraVazia">Clique numa foto e armazene para vê-la aqui.</p>
     <div class="barra-lista" id="barraLista"></div>
@@ -499,7 +499,7 @@
 
     function definirRecolhida(recolhida) {
       barra.classList.toggle("recolhida", recolhida);
-      barraAlternar.textContent = recolhida ? "‹" : "›";
+      barraAlternar.textContent = recolhida ? "›" : "‹";
       barraAlternar.setAttribute("aria-expanded", String(!recolhida));
       barraAlternar.setAttribute("aria-label", recolhida ? "Mostrar fotos armazenadas" : "Recolher barra de fotos");
       try { localStorage.setItem(chaveBarraRecolhida, recolhida ? "1" : "0"); } catch (_) {}
