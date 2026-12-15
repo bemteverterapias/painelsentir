@@ -182,7 +182,12 @@
     .barra-alternar:hover { background: rgb(39 60 88 / 8%); }
 
     .barra-lista {
+      --mini: 154px;
       display: grid;
+      flex: 0 1 auto;
+      min-height: 0;
+      max-height: calc(4 * var(--mini) + 3 * .75rem + 6px);
+      grid-auto-rows: var(--mini);
       gap: .75rem;
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -192,6 +197,7 @@
 
     .barra-item {
       position: relative;
+      flex-shrink: 0;
       border-radius: 18px;
       overflow: hidden;
       box-shadow: 0 4.5px 15px rgb(48 40 28 / 18%);
@@ -201,7 +207,7 @@
     .barra-item img {
       display: block;
       width: 100%;
-      aspect-ratio: 8 / 9;
+      height: var(--mini);
       object-fit: cover;
       background: #e0d8ca;
     }
@@ -266,6 +272,7 @@
 
     @media (max-width: 600px) {
       .barra-salvas { left: 8px; width: 132px; padding: .9rem .675rem; }
+      .barra-lista { --mini: 117px; }
       .barra-remover { opacity: 1; }
     }
 
