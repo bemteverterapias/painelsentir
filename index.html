@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4efe6">
+  <title>Bem-vindo | Bem Te Ver Terapias</title>
+  <link rel="stylesheet" href="/assets/conta.css">
+</head>
+<body>
+  <main class="cartao">
+    <img class="marca" src="/assets/logo-bem-te-ver.png" alt="Bem Te Ver — terapias integrativas e psicoterapia transpessoal">
+    <p class="sobrelinha">Bem Te Ver Terapias</p>
+    <h1>Que bom ter você aqui</h1>
+    <p class="descricao">Este é o seu espaço de cuidado. Entre para acessar as ferramentas de terapia e autoconhecimento preparadas para acompanhar a sua jornada.</p>
+
+    <form id="formularioEntrar" novalidate>
+      <label for="email">E-mail
+        <input id="email" name="email" type="email" placeholder="voce@exemplo.com" autocomplete="email" required>
+      </label>
+      <label for="senha">Senha
+        <input id="senha" name="senha" type="password" placeholder="Sua senha" autocomplete="current-password" required>
+      </label>
+      <p class="aviso" id="avisoEntrar" role="status" hidden></p>
+      <button class="botao" type="submit">Entrar</button>
+    </form>
+
+    <div class="separador">ainda não tem conta?</div>
+    <a class="botao secundario" href="/novaconta">Criar minha conta</a>
+
+    <p class="nota">Recebeu um voucher da sua terapeuta? <a href="/painelsentir">Acesse o Painel Sentir</a>.</p>
+  </main>
+
+  <script>
+    // Somente interface: o login será ligado ao Supabase numa próxima etapa.
+    const formulario = document.getElementById("formularioEntrar");
+    const aviso = document.getElementById("avisoEntrar");
+
+    formulario.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      const campos = [...formulario.querySelectorAll("input")];
+      campos.forEach((campo) => campo.setAttribute("aria-invalid", String(!campo.checkValidity())));
+      const invalido = campos.find((campo) => !campo.checkValidity());
+      if (invalido) {
+        aviso.textContent = invalido.type === "email" && invalido.value
+          ? "Digite um e-mail válido."
+          : "Preencha seu e-mail e sua senha.";
+        aviso.hidden = false;
+        invalido.focus();
+        return;
+      }
+      aviso.textContent = "O acesso com conta estará disponível em breve.";
+      aviso.hidden = false;
+    });
+  </script>
+</body>
+</html>

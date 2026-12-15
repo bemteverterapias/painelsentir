@@ -1,11 +1,29 @@
 {
   "redirects": [
-    { "source": "/", "destination": "/painelsentir", "permanent": false },
-    { "source": "/index.html", "destination": "/painelsentir", "permanent": false },
-    { "source": "/index1.html", "destination": "/painelsentir/escolherfotos", "permanent": false },
-    { "source": "/index3.html", "destination": "/painelsentir/montarquadro", "permanent": false },
-    { "source": "/index4.html", "destination": "/painelsentir/escrevercarta", "permanent": false },
-    { "source": "/admin", "destination": "/painelsentir/admin", "permanent": false },
-    { "source": "/admin/:path*", "destination": "/painelsentir/admin", "permanent": false }
+    {
+      "source": "/index1.html",
+      "destination": "/painelsentir/escolherfotos",
+      "permanent": false
+    },
+    {
+      "source": "/index3.html",
+      "destination": "/painelsentir/montarquadro",
+      "permanent": false
+    },
+    {
+      "source": "/index4.html",
+      "destination": "/painelsentir/escrevercarta",
+      "permanent": false
+    },
+    {
+      "source": "/admin",
+      "destination": "/painelsentir/admin",
+      "permanent": false
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/painelsentir/admin",
+      "permanent": false
+    }
   ]
 }
