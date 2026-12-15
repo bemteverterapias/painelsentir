@@ -107,6 +107,168 @@
     #linkRevisar { background: #273c58; color: white; }
     #linkRevisar:hover { background: #1d2d42; }
 
+
+    /* Barra lateral flutuante com as fotos armazenadas */
+    .barra-salvas {
+      position: fixed;
+      top: 50%;
+      right: 16px;
+      z-index: 500;
+      display: flex;
+      width: 116px;
+      max-height: min(72vh, 620px);
+      max-height: min(72dvh, 620px);
+      flex-direction: column;
+      gap: .6rem;
+      padding: .75rem .6rem;
+      border: 1px solid rgb(255 255 255 / 60%);
+      border-radius: 20px;
+      background: rgb(255 252 246 / 72%);
+      box-shadow: 0 14px 40px rgb(48 40 28 / 18%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #273c58;
+      transform: translateY(-50%);
+      opacity: .9;
+      transition: opacity .25s ease, transform .3s ease, width .3s ease;
+    }
+
+    .barra-salvas:hover,
+    .barra-salvas:focus-within { opacity: 1; }
+
+    .barra-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .3rem;
+    }
+
+    .barra-titulo {
+      margin: 0;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #596579;
+    }
+
+    .barra-contador {
+      display: inline-grid;
+      min-width: 1.5rem;
+      height: 1.5rem;
+      place-items: center;
+      border-radius: 999px;
+      padding: 0 .4rem;
+      background: #273c58;
+      color: #fff;
+      font-size: .75rem;
+      font-weight: 700;
+    }
+
+    .barra-alternar {
+      display: grid;
+      width: 1.75rem;
+      height: 1.75rem;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #596579;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .barra-alternar:hover { background: rgb(39 60 88 / 8%); }
+
+    .barra-lista {
+      display: grid;
+      gap: .5rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 2px;
+      scrollbar-width: thin;
+    }
+
+    .barra-item {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgb(48 40 28 / 18%);
+      animation: entrar .35s ease;
+    }
+
+    .barra-item img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      background: #e0d8ca;
+    }
+
+    .barra-remover {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      display: grid;
+      width: 22px;
+      height: 22px;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: rgb(23 32 51 / 70%);
+      color: #fff;
+      font: 700 .85rem/1 system-ui, sans-serif;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity .2s ease;
+    }
+
+    .barra-item:hover .barra-remover,
+    .barra-remover:focus-visible { opacity: 1; }
+
+    .barra-vazia {
+      margin: 0;
+      color: #68778b;
+      font-size: .78rem;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .barra-revisar {
+      display: block;
+      border-radius: 999px;
+      padding: .5rem .4rem;
+      background: #273c58;
+      color: #fff;
+      font-size: .75rem;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .barra-revisar:hover { background: #1d2d42; }
+
+    .barra-salvas.recolhida { width: auto; padding: .45rem .5rem; border-radius: 999px; }
+    .barra-salvas.recolhida .barra-titulo,
+    .barra-salvas.recolhida .barra-lista,
+    .barra-salvas.recolhida .barra-vazia,
+    .barra-salvas.recolhida .barra-revisar { display: none; }
+
+    .barra-contador.pulsar { animation: pulsar .5s ease; }
+
+    @keyframes entrar { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+    @keyframes pulsar { 50% { transform: scale(1.3); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .barra-item, .barra-contador.pulsar { animation: none; }
+    }
+
+    @media (max-width: 600px) {
+      .barra-salvas { right: 8px; width: 88px; padding: .6rem .45rem; }
+      .barra-remover { opacity: 1; }
+    }
+
     @media (max-width: 600px) {
       .fotos img {
         width: clamp(125px, 38vw, 230px);
@@ -117,6 +279,17 @@
 </head>
 <body>
   <main class="fotos" aria-label="Fotos"></main>
+
+  <aside class="barra-salvas" id="barraSalvas" aria-label="Fotos armazenadas">
+    <div class="barra-topo">
+      <p class="barra-titulo">Salvas</p>
+      <span class="barra-contador" id="barraContador" aria-label="Quantidade de fotos armazenadas">0</span>
+      <button class="barra-alternar" id="barraAlternar" type="button" aria-expanded="true" aria-label="Recolher barra de fotos">›</button>
+    </div>
+    <p class="barra-vazia" id="barraVazia">Clique numa foto e armazene para vê-la aqui.</p>
+    <div class="barra-lista" id="barraLista"></div>
+    <a class="barra-revisar" href="index2.html">Revisar</a>
+  </aside>
 
   <div class="modal" id="modalFoto" role="dialog" aria-modal="true" aria-label="Foto selecionada">
     <div class="modal-conteudo">
@@ -264,6 +437,82 @@
       });
     }
 
+
+    // Barra lateral com as fotos armazenadas.
+    const barra = document.getElementById("barraSalvas");
+    const barraLista = document.getElementById("barraLista");
+    const barraContador = document.getElementById("barraContador");
+    const barraVazia = document.getElementById("barraVazia");
+    const barraAlternar = document.getElementById("barraAlternar");
+    const chaveBarraRecolhida = "barra-salvas-recolhida";
+
+    function fotosSalvas() {
+      const lista = lerArmazenamento("fotos-salvas-urls", []);
+      return Array.isArray(lista) ? lista : [];
+    }
+
+    function atualizarBarra(novaUrl) {
+      const salvas = fotosSalvas();
+      barraContador.textContent = String(salvas.length);
+      barraVazia.hidden = salvas.length > 0;
+      barraLista.replaceChildren();
+
+      // As mais recentes aparecem primeiro.
+      [...salvas].reverse().forEach((url) => {
+        const item = document.createElement("div");
+        item.className = "barra-item";
+        if (url !== novaUrl) item.style.animation = "none";
+
+        const imagem = document.createElement("img");
+        imagem.src = url;
+        imagem.alt = "Foto armazenada";
+        imagem.loading = "lazy";
+
+        const remover = document.createElement("button");
+        remover.type = "button";
+        remover.className = "barra-remover";
+        remover.textContent = "×";
+        remover.setAttribute("aria-label", "Remover foto armazenada");
+        remover.addEventListener("click", () => removerSalva(url));
+
+        item.append(imagem, remover);
+        barraLista.appendChild(item);
+      });
+
+      if (novaUrl) {
+        barraContador.classList.remove("pulsar");
+        void barraContador.offsetWidth;
+        barraContador.classList.add("pulsar");
+        barraLista.scrollTop = 0;
+      }
+    }
+
+    async function removerSalva(url) {
+      try {
+        localStorage.setItem("fotos-salvas-urls", JSON.stringify(fotosSalvas().filter((item) => item !== url)));
+      } catch (_) {}
+      if ("caches" in window) {
+        try { await (await caches.open("fotos-salvas-v1")).delete(url); } catch (_) {}
+      }
+      atualizarBarra();
+    }
+
+    function definirRecolhida(recolhida) {
+      barra.classList.toggle("recolhida", recolhida);
+      barraAlternar.textContent = recolhida ? "‹" : "›";
+      barraAlternar.setAttribute("aria-expanded", String(!recolhida));
+      barraAlternar.setAttribute("aria-label", recolhida ? "Mostrar fotos armazenadas" : "Recolher barra de fotos");
+      try { localStorage.setItem(chaveBarraRecolhida, recolhida ? "1" : "0"); } catch (_) {}
+    }
+
+    barraAlternar.addEventListener("click", () => definirRecolhida(!barra.classList.contains("recolhida")));
+    window.addEventListener("storage", (evento) => {
+      if (evento.key === "fotos-salvas-urls") atualizarBarra();
+    });
+
+    definirRecolhida(localStorage.getItem(chaveBarraRecolhida) === "1");
+    atualizarBarra();
+
     carregarFotos();
 
     botaoEscolherOutra.addEventListener("click", () => {
@@ -303,6 +552,7 @@
         }
 
         botaoArmazenar.textContent = "Foto armazenada";
+        atualizarBarra(url);
       } catch (erro) {
         botaoArmazenar.textContent = "Não foi possível armazenar neste navegador";
         botaoArmazenar.disabled = false;
