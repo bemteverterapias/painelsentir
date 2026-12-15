@@ -145,7 +145,7 @@
 <body>
   <main class="cartao">
     <div class="marca">
-      <img src="assets/logo-bem-te-ver.png" alt="Bem Te Ver — terapias integrativas e psicoterapia transpessoal">
+      <img src="/assets/logo-bem-te-ver.png" alt="Bem Te Ver — terapias integrativas e psicoterapia transpessoal">
     </div>
     <h1>Painel Sentir</h1>
     <p class="descricao">Use o código do seu voucher para acessar seu espaço e criar um quadro cheio de significado.</p>
@@ -219,7 +219,7 @@
         if (data === "ok") {
           sessionStorage.setItem("voucher", codigo);
           localStorage.setItem("voucher-atual", codigo);
-          window.location.href = "index1.html";
+          window.location.href = "/painelsentir/escolherfotos";
           return;
         }
 

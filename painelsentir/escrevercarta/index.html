@@ -146,7 +146,7 @@
     <section class="quadro-secao" aria-labelledby="tituloQuadro">
       <h1 id="tituloQuadro">Meu quadro</h1>
       <div class="quadro-miniatura" id="quadroMiniatura" aria-label="Miniatura do quadro salvo"></div>
-      <p class="sem-quadro" id="semQuadro" hidden>Você ainda não salvou um quadro. Monte e salve seu quadro em <strong>index3.html</strong> para exibi-lo aqui.</p>
+      <p class="sem-quadro" id="semQuadro" hidden>Você ainda não salvou um quadro. <a href="/painelsentir/montarquadro">Monte e salve seu quadro</a> para exibi-lo aqui.</p>
     </section>
 
     <section class="moldura-carta" aria-labelledby="tituloMensagem">
@@ -199,7 +199,7 @@
       ctx.drawImage(imagem, sx, sy, sw, sh, x, y, w, h);
     }
 
-    // Recria o quadro A4 salvo em index3.html numa imagem JPEG.
+    // Recria o quadro A4 salvo em /painelsentir/montarquadro numa imagem JPEG.
     async function gerarImagemQuadro(quadro) {
       const horizontal = quadro.orientacao === "horizontal";
       const W = horizontal ? 1754 : 1240;
@@ -382,7 +382,7 @@
         mostrarStatus("Sua experiência foi salva. Obrigado!", "sucesso");
         sessionStorage.clear();
         localStorage.removeItem("voucher-atual");
-        setTimeout(() => { window.location.href = "index.html"; }, 2000);
+        setTimeout(() => { window.location.href = "/painelsentir"; }, 2000);
       } catch (_) {
         mostrarStatus("Não foi possível salvar agora. Tente novamente em instantes.", "erro");
       } finally {
