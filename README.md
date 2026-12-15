@@ -7,6 +7,6 @@ Projeto estático para montar um mural de fotos, criar um quadro e escrever uma 
 - `index2.html`: gerenciamento das fotos armazenadas.
 - `index3.html`: composição do quadro em moldura A4.
 - `index4.html`: quadro em miniatura e espaço para escrever uma carta.
-- `index5.html`: gerenciamento de vouchers (lista e criação), gravados no Supabase.
+- `admin/index.html` (rota `/admin`): gerenciamento de vouchers (lista e criação), gravados no Supabase.
 
 A tela de entrada chama a função `use_voucher` do Supabase: voucher ativo libera o acesso ao mural e passa a constar como usado; voucher já usado ou inexistente mostra uma mensagem de erro.
