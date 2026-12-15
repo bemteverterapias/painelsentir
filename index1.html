@@ -115,18 +115,18 @@
       left: 16px;
       z-index: 500;
       display: flex;
-      width: 116px;
-      max-height: min(72vh, 620px);
-      max-height: min(72dvh, 620px);
+      width: 174px;
+      max-height: min(86vh, 930px);
+      max-height: min(86dvh, 930px);
       flex-direction: column;
-      gap: .6rem;
-      padding: .75rem .6rem;
+      gap: .9rem;
+      padding: 1.125rem .9rem;
       border: 1px solid rgb(255 255 255 / 60%);
-      border-radius: 20px;
+      border-radius: 30px;
       background: rgb(255 252 246 / 72%);
-      box-shadow: 0 14px 40px rgb(48 40 28 / 18%);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 21px 60px rgb(48 40 28 / 18%);
+      backdrop-filter: blur(21px);
+      -webkit-backdrop-filter: blur(21px);
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       color: #273c58;
       transform: translateY(-50%);
@@ -141,12 +141,12 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: .3rem;
+      gap: .45rem;
     }
 
     .barra-titulo {
       margin: 0;
-      font-size: .72rem;
+      font-size: 1.08rem;
       font-weight: 700;
       letter-spacing: .08em;
       text-transform: uppercase;
@@ -155,27 +155,27 @@
 
     .barra-contador {
       display: inline-grid;
-      min-width: 1.5rem;
-      height: 1.5rem;
+      min-width: 2.25rem;
+      height: 2.25rem;
       place-items: center;
       border-radius: 999px;
-      padding: 0 .4rem;
+      padding: 0 .6rem;
       background: #273c58;
       color: #fff;
-      font-size: .75rem;
+      font-size: 1.125rem;
       font-weight: 700;
     }
 
     .barra-alternar {
       display: grid;
-      width: 1.75rem;
-      height: 1.75rem;
+      width: 2.625rem;
+      height: 2.625rem;
       place-items: center;
       border: 0;
       border-radius: 50%;
       background: transparent;
       color: #596579;
-      font-size: 1rem;
+      font-size: 1.5rem;
       cursor: pointer;
     }
 
@@ -183,18 +183,18 @@
 
     .barra-lista {
       display: grid;
-      gap: .5rem;
+      gap: .75rem;
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding: 2px;
+      padding: 3px;
       scrollbar-width: thin;
     }
 
     .barra-item {
       position: relative;
-      border-radius: 12px;
+      border-radius: 18px;
       overflow: hidden;
-      box-shadow: 0 3px 10px rgb(48 40 28 / 18%);
+      box-shadow: 0 4.5px 15px rgb(48 40 28 / 18%);
       animation: entrar .35s ease;
     }
 
@@ -208,17 +208,17 @@
 
     .barra-remover {
       position: absolute;
-      top: 4px;
-      right: 4px;
+      top: 6px;
+      right: 6px;
       display: grid;
-      width: 22px;
-      height: 22px;
+      width: 33px;
+      height: 33px;
       place-items: center;
       border: 0;
       border-radius: 50%;
       background: rgb(23 32 51 / 70%);
       color: #fff;
-      font: 700 .85rem/1 system-ui, sans-serif;
+      font: 700 1.275rem/1 system-ui, sans-serif;
       cursor: pointer;
       opacity: 0;
       transition: opacity .2s ease;
@@ -230,7 +230,7 @@
     .barra-vazia {
       margin: 0;
       color: #68778b;
-      font-size: .78rem;
+      font-size: 1.17rem;
       line-height: 1.4;
       text-align: center;
     }
@@ -238,10 +238,10 @@
     .barra-revisar {
       display: block;
       border-radius: 999px;
-      padding: .5rem .4rem;
+      padding: .75rem .6rem;
       background: #273c58;
       color: #fff;
-      font-size: .75rem;
+      font-size: 1.125rem;
       font-weight: 600;
       text-align: center;
       text-decoration: none;
@@ -249,7 +249,7 @@
 
     .barra-revisar:hover { background: #1d2d42; }
 
-    .barra-salvas.recolhida { width: auto; padding: .45rem .5rem; border-radius: 999px; }
+    .barra-salvas.recolhida { width: auto; padding: .675rem .75rem; border-radius: 999px; }
     .barra-salvas.recolhida .barra-titulo,
     .barra-salvas.recolhida .barra-lista,
     .barra-salvas.recolhida .barra-vazia,
@@ -265,7 +265,7 @@
     }
 
     @media (max-width: 600px) {
-      .barra-salvas { left: 8px; width: 88px; padding: .6rem .45rem; }
+      .barra-salvas { left: 8px; width: 132px; padding: .9rem .675rem; }
       .barra-remover { opacity: 1; }
     }
 
