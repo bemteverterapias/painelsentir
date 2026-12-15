@@ -39,7 +39,7 @@
           <input id="senha" name="senha" type="password" placeholder="Sua senha" autocomplete="current-password" required>
         </label>
         <p class="aviso" id="avisoEntrar" role="status" hidden></p>
-        <button class="botao" type="submit">Entrar</button>
+        <button class="botao" type="submit" id="botaoEntrar">Entrar</button>
       </form>
 
       <div class="separador">ainda não tem conta?</div>
@@ -47,26 +47,56 @@
     </main>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/assets/conta.js"></script>
   <script>
-    // Somente interface: a autenticação será ligada ao Supabase numa próxima etapa.
     const formulario = document.getElementById("formularioEntrar");
     const aviso = document.getElementById("avisoEntrar");
+    const botao = document.getElementById("botaoEntrar");
 
-    formulario.addEventListener("submit", (evento) => {
+    function mostrarAviso(tipo, texto) {
+      aviso.className = `aviso ${tipo}`;
+      aviso.textContent = texto;
+      aviso.hidden = false;
+    }
+
+    // Quem já está logado vai direto para as ferramentas.
+    banco.auth.getSession().then(({ data }) => {
+      if (data.session) window.location.replace("/home");
+    });
+
+    if (new URLSearchParams(window.location.search).get("saiu") === "1") {
+      mostrarAviso("sucesso", "Você saiu da sua conta. Até logo!");
+    }
+
+    formulario.addEventListener("submit", async (evento) => {
       evento.preventDefault();
       const campos = [...formulario.querySelectorAll("input")];
       campos.forEach((campo) => campo.setAttribute("aria-invalid", String(!campo.checkValidity())));
       const invalido = campos.find((campo) => !campo.checkValidity());
       if (invalido) {
-        aviso.className = "aviso erro";
-        aviso.textContent = invalido.type === "email" && invalido.value
+        mostrarAviso("erro", invalido.type === "email" && invalido.value
           ? "Digite um e-mail válido."
-          : "Preencha seu e-mail e sua senha.";
-        aviso.hidden = false;
+          : "Preencha seu e-mail e sua senha.");
         invalido.focus();
         return;
       }
-      // Por enquanto o login é só visual: segue direto para a escolha de ferramentas.
+
+      botao.disabled = true;
+      botao.textContent = "Entrando...";
+      aviso.hidden = true;
+
+      const { error } = await banco.auth.signInWithPassword({
+        email: document.getElementById("email").value.trim().toLowerCase(),
+        password: document.getElementById("senha").value
+      });
+
+      if (error) {
+        botao.disabled = false;
+        botao.textContent = "Entrar";
+        mostrarAviso("erro", mensagemDeErro(error));
+        return;
+      }
       window.location.href = "/home";
     });
   </script>
