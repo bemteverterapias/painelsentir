@@ -565,3 +565,14 @@ body.menu-aberto .menu-usuario { transform: none; visibility: visible; transitio
 .menu-opcoes .sair-opcao:hover { background: #fbeeee; color: var(--erro); }
 
 .menu-rodape { margin-top: auto; color: var(--texto-suave); font-size: .8rem; text-align: center; }
+
+.ferramenta .ilustracao {
+  display: block;
+  width: calc(100% + 3.2rem);
+  height: auto;
+  margin: -1.6rem -1.6rem 1.2rem;
+  border-bottom: 1px solid rgb(63 111 92 / 12%);
+  border-radius: 26px 26px 0 0;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
