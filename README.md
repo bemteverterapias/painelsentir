@@ -2,11 +2,14 @@
 
 Projeto estático para montar um mural de fotos, criar um quadro e escrever uma carta.
 
+Publicado na Vercel (projeto `portalbemteverterapias`) em https://bemteverterapias.vercel.app, com deploy automático a cada push na `main`.
+
 | Rota | Arquivo | Tela |
 | --- | --- | --- |
-| `/` | `index.html` | Boas-vindas aos pacientes, com login (ainda só visual) e link para cadastro |
-| `/home` | `home/index.html` | Escolha de ferramentas após o login (Painel do Sentir + 2 em breve; só visual) |
-| `/novaconta` | `novaconta/index.html` | Cadastro de nova conta (ainda só visual, nada é enviado) |
+| `/` | `index.html` | Boas-vindas aos pacientes, com login (Supabase Auth) e link para cadastro |
+| `/home` | `home/index.html` | Escolha de ferramentas após o login (exige sessão; Painel do Sentir + 2 em breve) |
+| `/novaconta` | `novaconta/index.html` | Cadastro de nova conta (Supabase Auth + tabela customers) |
+| `/editarconta` | `editarconta/index.html` | Edição dos dados da conta e troca de senha (exige sessão) |
 | `/painelsentir` | `painelsentir/index.html` | Entrada por código de voucher (validado e marcado como usado no Supabase) |
 | `/painelsentir/escolherfotos` | `painelsentir/escolherfotos/index.html` | Mural de fotos aleatórias e barra com as fotos armazenadas |
 | `/painelsentir/montarquadro` | `painelsentir/montarquadro/index.html` | Composição do quadro em moldura A4 |
