@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7ee">
+  <title>Editar conta | Bem Te Ver Terapias</title>
+  <style>body.verificando{visibility:hidden}</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..700&family=Nunito+Sans:opsz,wght@6..12,400..800&display=swap">
+  <link rel="stylesheet" href="/assets/conta.css">
+</head>
+<body class="verificando">
+  <div class="folhas topo"><svg viewBox="0 0 400 400" fill="currentColor" aria-hidden="true"><path d="M30 370 C120 300 200 230 370 40" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M110 305 C70 250 80 205 125 180 C150 230 145 270 110 305Z"/><path d="M110 305 C165 310 205 290 225 250 C175 240 135 260 110 305Z"/><path d="M185 230 C150 175 165 130 210 110 C230 160 220 200 185 230Z"/><path d="M185 230 C240 235 280 215 300 175 C250 165 210 185 185 230Z"/><path d="M262 150 C235 105 250 70 290 55 C305 100 295 130 262 150Z"/><path d="M262 150 C305 152 338 135 352 105 C312 98 280 115 262 150Z"/></svg></div>
+  <div class="folhas base"><svg viewBox="0 0 400 400" fill="currentColor" aria-hidden="true"><path d="M30 370 C120 300 200 230 370 40" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M110 305 C70 250 80 205 125 180 C150 230 145 270 110 305Z"/><path d="M110 305 C165 310 205 290 225 250 C175 240 135 260 110 305Z"/><path d="M185 230 C150 175 165 130 210 110 C230 160 220 200 185 230Z"/><path d="M185 230 C240 235 280 215 300 175 C250 165 210 185 185 230Z"/><path d="M262 150 C235 105 250 70 290 55 C305 100 295 130 262 150Z"/><path d="M262 150 C305 152 338 135 352 105 C312 98 280 115 262 150Z"/></svg></div>
+
+  <div class="pagina">
+    <section class="apresentacao">
+      <a href="/home" aria-label="Voltar para as ferramentas"><img class="marca" src="/assets/logo-bem-te-ver.png" alt="Bem Te Ver — terapias integrativas e psicoterapia transpessoal"></a>
+      <p class="sobrelinha">Sua conta</p>
+      <h1>Editar <span class="destaque">conta</span></h1>
+      <p class="descricao">Mantenha seus dados em dia para que a gente possa acompanhar você com cuidado. Aqui você também pode trocar sua senha.</p>
+      <ul class="beneficios">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14Z"/><path d="M5 19 13 11"/></svg><span>Se trocar o e-mail, enviaremos um link de confirmação para o novo endereço</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14Z"/><path d="M5 19 13 11"/></svg><span>A nova senha vale a partir do próximo acesso</span></li>
+      </ul>
+      <a class="voltar-link" href="/home">← Voltar para as ferramentas</a>
+    </section>
+
+    <main class="cartao">
+      <h2>Seus dados</h2>
+      <p class="apoio">Altere o que precisar e salve.</p>
+
+      <form id="formularioDados" novalidate>
+        <label for="nome">Nome completo
+          <input id="nome" name="nome" type="text" placeholder="Seu nome completo" autocomplete="name" minlength="3" maxlength="50" required>
+        </label>
+        <label for="apelido">Como deseja ser chamado(a)
+          <input id="apelido" name="apelido" type="text" placeholder="Apelido ou nome preferido" autocomplete="nickname" maxlength="20" required>
+        </label>
+        <label for="email">E-mail
+          <input id="email" name="email" type="email" placeholder="voce@exemplo.com" autocomplete="email" maxlength="50" required>
+        </label>
+        <label for="whatsapp">WhatsApp para contato
+          <input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" placeholder="(11) 91234-5678" autocomplete="tel-national" pattern="\(\d{2}\) \d{4,5}-\d{4}" required>
+        </label>
+        <p class="aviso" id="avisoDados" role="status" hidden></p>
+        <button class="botao" type="submit" id="botaoDados">Salvar dados</button>
+      </form>
+
+      <h2 class="secao">Alterar senha</h2>
+      <p class="apoio">Escolha uma nova senha com pelo menos 6 caracteres.</p>
+
+      <form id="formularioSenha" novalidate>
+        <label for="senha">Nova senha
+          <input id="senha" name="senha" type="password" placeholder="Pelo menos 6 caracteres" autocomplete="new-password" minlength="6" required>
+        </label>
+        <label for="confirmarSenha">Confirme a nova senha
+          <input id="confirmarSenha" name="confirmarSenha" type="password" placeholder="Digite a senha de novo" autocomplete="new-password" minlength="6" required>
+        </label>
+        <p class="aviso" id="avisoSenha" role="status" hidden></p>
+        <button class="botao secundario" type="submit" id="botaoSenha">Alterar senha</button>
+      </form>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/assets/conta.js"></script>
+  <script>
+    const formDados = document.getElementById("formularioDados");
+    const formSenha = document.getElementById("formularioSenha");
+    const campoNome = document.getElementById("nome");
+    const campoApelido = document.getElementById("apelido");
+    const campoEmail = document.getElementById("email");
+    const whatsapp = document.getElementById("whatsapp");
+    const senha = document.getElementById("senha");
+    const confirmarSenha = document.getElementById("confirmarSenha");
+    let usuario = null;
+
+    const mensagens = {
+      nome: "Digite seu nome completo.",
+      apelido: "Diga como prefere ser chamado(a).",
+      email: "Digite um e-mail válido.",
+      whatsapp: "Digite o WhatsApp com DDD, por exemplo (11) 91234-5678.",
+      senha: "A senha precisa ter pelo menos 6 caracteres.",
+      confirmarSenha: "As senhas não são iguais."
+    };
+
+    function mostrarAviso(id, tipo, texto) {
+      const aviso = document.getElementById(id);
+      aviso.className = `aviso ${tipo}`;
+      aviso.textContent = texto;
+      aviso.hidden = false;
+    }
+
+    function formatarTelefone(valor) {
+      const d = (valor || "").replace(/\D/g, "").slice(0, 11);
+      if (d.length <= 2) return d;
+      if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+      const meio = d.length === 11 ? 7 : 6;
+      return `(${d.slice(0, 2)}) ${d.slice(2, meio)}-${d.slice(meio)}`;
+    }
+
+    function validar(formulario, avisoId) {
+      const campos = [...formulario.querySelectorAll("input")];
+      campos.forEach((campo) => campo.setAttribute("aria-invalid", String(!campo.checkValidity())));
+      const invalido = campos.find((campo) => !campo.checkValidity());
+      if (invalido) {
+        mostrarAviso(avisoId, "erro", mensagens[invalido.name]);
+        invalido.focus();
+        return false;
+      }
+      return true;
+    }
+
+    function ocupado(botao, texto) {
+      botao.disabled = Boolean(texto);
+      if (texto) { botao.dataset.texto = botao.textContent; botao.textContent = texto; }
+      else botao.textContent = botao.dataset.texto;
+    }
+
+    whatsapp.addEventListener("input", () => { whatsapp.value = formatarTelefone(whatsapp.value); });
+    document.addEventListener("input", (evento) => {
+      if (evento.target.matches("input")) {
+        evento.target.removeAttribute("aria-invalid");
+        evento.target.setCustomValidity("");
+      }
+    });
+
+    // Só entra quem tem sessão; os campos vêm da tabela customers.
+    (async () => {
+      const { data } = await banco.auth.getSession();
+      if (!data.session) {
+        window.location.replace("/");
+        return;
+      }
+      usuario = data.session.user;
+      const meta = usuario.user_metadata || {};
+      const { data: cliente } = await banco.from("customers").select("name, nickname, email, phone").eq("id", usuario.id).maybeSingle();
+      campoNome.value = (cliente && cliente.name) || meta.name || "";
+      campoApelido.value = (cliente && cliente.nickname) || meta.nickname || "";
+      campoEmail.value = usuario.email || (cliente && cliente.email) || "";
+      whatsapp.value = formatarTelefone((cliente && cliente.phone) || meta.phone);
+      document.body.classList.remove("verificando");
+      if (usuario.new_email) {
+        mostrarAviso("avisoDados", "aviso", `A troca para ${usuario.new_email} está aguardando confirmação pelo link enviado por e-mail.`);
+      }
+    })();
+
+    banco.auth.onAuthStateChange((evento) => {
+      if (evento === "SIGNED_OUT") window.location.replace("/");
+    });
+
+    formDados.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      [campoNome, campoApelido, campoEmail].forEach((campo) => { campo.value = campo.value.trim(); });
+      if (!validar(formDados, "avisoDados")) return;
+
+      const botao = document.getElementById("botaoDados");
+      ocupado(botao, "Salvando...");
+      const nome = campoNome.value;
+      const apelido = campoApelido.value;
+      const telefone = whatsapp.value.replace(/\D/g, "");
+      const novoEmail = campoEmail.value.toLowerCase();
+
+      const { data: salvo, error: erroDados } = await banco.from("customers")
+        .upsert({ id: usuario.id, name: nome, nickname: apelido, phone: telefone, email: usuario.email })
+        .select("id");
+      if (erroDados || !salvo || !salvo.length) {
+        ocupado(botao);
+        mostrarAviso("avisoDados", "erro", "Não foi possível salvar seus dados agora. Tente de novo em instantes.");
+        return;
+      }
+
+      const alteracao = { data: { name: nome, nickname: apelido, phone: telefone } };
+      const trocouEmail = novoEmail !== (usuario.email || "").toLowerCase();
+      if (trocouEmail) alteracao.email = novoEmail;
+      const { data: atualizado, error } = await banco.auth.updateUser(alteracao, { emailRedirectTo: `${window.location.origin}/editarconta` });
+      ocupado(botao);
+
+      if (error) {
+        mostrarAviso("avisoDados", "erro", trocouEmail
+          ? `Seus dados foram salvos, mas não foi possível trocar o e-mail: ${mensagemDeErro(error)}`
+          : mensagemDeErro(error));
+        return;
+      }
+      if (atualizado && atualizado.user) usuario = atualizado.user;
+      if (trocouEmail) {
+        campoEmail.value = usuario.email;
+        mostrarAviso("avisoDados", "sucesso", `Dados salvos! Enviamos um link de confirmação para ${novoEmail}. O e-mail só muda depois que você clicar nele.`);
+      } else {
+        mostrarAviso("avisoDados", "sucesso", "Dados salvos com sucesso!");
+      }
+    });
+
+    formSenha.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      confirmarSenha.setCustomValidity(confirmarSenha.value && confirmarSenha.value !== senha.value ? "diferente" : "");
+      if (!validar(formSenha, "avisoSenha")) return;
+
+      const botao = document.getElementById("botaoSenha");
+      ocupado(botao, "Alterando...");
+      const { error } = await banco.auth.updateUser({ password: senha.value });
+      ocupado(botao);
+
+      if (error) {
+        const mesma = error.code === "same_password" || /different from the old/i.test(error.message || "");
+        mostrarAviso("avisoSenha", "erro", mesma ? "A nova senha precisa ser diferente da atual." : mensagemDeErro(error));
+        return;
+      }
+      formSenha.reset();
+      mostrarAviso("avisoSenha", "sucesso", "Senha alterada! Use a nova senha no próximo acesso.");
+    });
+  </script>
+</body>
+</html>

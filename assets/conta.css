@@ -578,3 +578,9 @@ body.menu-aberto .menu-usuario { transform: none; visibility: visible; transitio
   background: #e4efe9;
   object-fit: contain;
 }
+
+/* Editar conta */
+.cartao h2.secao { margin-top: 2rem; padding-top: 1.6rem; border-top: 1px solid var(--linha); }
+.botao:disabled { opacity: .7; cursor: wait; transform: none; }
+.voltar-link { display: inline-block; margin-top: 1.6rem; color: var(--salvia-escura); font-weight: 800; text-decoration: none; }
+.voltar-link:hover { text-decoration: underline; }

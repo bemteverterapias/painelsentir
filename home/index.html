@@ -61,7 +61,7 @@
       <span id="emailUsuario"></span>
     </div>
     <ul class="menu-opcoes">
-      <li><a href="#" id="meusDados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.3-7 8-7s7 2.5 8 7"/></svg>Meus dados<span class="breve">Em breve</span></a></li>
+      <li><a href="/editarconta" id="editarConta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.3-7 8-7s7 2.5 8 7"/></svg>Editar conta</a></li>
       <li><a class="sair-opcao" href="/" id="sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Sair</a></li>
     </ul>
     <p class="menu-rodape">Bem Te Ver Terapias</p>
@@ -126,7 +126,6 @@
     document.addEventListener("keydown", (evento) => {
       if (evento.key === "Escape" && document.body.classList.contains("menu-aberto")) fecharMenu();
     });
-    document.getElementById("meusDados").addEventListener("click", (evento) => evento.preventDefault());
   </script>
 </body>
 </html>
