@@ -23,7 +23,7 @@
 
     .pagina {
       display: grid;
-      grid-template-columns: minmax(105px, 160px) 1fr;
+      grid-template-columns: minmax(105px, 160px) 1fr minmax(170px, 220px);
       grid-template-rows: auto 1fr;
       gap: 16px 24px;
       align-items: start;
@@ -378,6 +378,91 @@
 
     .fechar-visualizador:hover { background: #e8edf5; }
 
+    /* Coluna de camadas: a foto do topo da lista fica na frente no quadro. */
+    .camadas {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: calc(100vh - 40px);
+      padding: 14px 12px;
+      border: 1px solid #d2c4b5;
+      border-radius: 12px;
+      background: #fffaf0;
+      box-shadow: 0 6px 18px #30251d14;
+    }
+
+    .camadas.destaque-soltar { outline: 3px dashed #527a61; outline-offset: 2px; }
+
+    .camadas h2 { margin: 0; font-size: 1rem; color: #493b2e; }
+    .camadas .dica { margin: 0; color: #6b6258; font-size: .78rem; line-height: 1.4; }
+
+    .lista-camadas {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      overflow-y: auto;
+      list-style: none;
+    }
+
+    .camada {
+      display: grid;
+      grid-template-columns: 54px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border: 1.5px solid #e3d8ca;
+      border-radius: 10px;
+      background: #fff;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .camada:active { cursor: grabbing; }
+    .camada.selecionada { border-color: #527a61; box-shadow: 0 0 0 2px #527a6133; }
+    .camada.arrastando { opacity: .45; }
+    .camada.alvo-acima { box-shadow: 0 -3px 0 #527a61; }
+    .camada.alvo-abaixo { box-shadow: 0 3px 0 #527a61; }
+
+    .camada img {
+      width: 54px;
+      height: 42px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #d8d0c4;
+      pointer-events: none;
+    }
+
+    .camada .nome-camada { font-size: .82rem; font-weight: 600; color: #493b2e; line-height: 1.25; }
+    .camada .nome-camada small { display: block; color: #8a7d70; font-weight: 500; }
+
+    .botoes-camada { display: grid; gap: 3px; }
+    .botoes-camada button {
+      display: grid;
+      width: 26px;
+      height: 22px;
+      place-items: center;
+      padding: 0;
+      border: 1px solid #d2c4b5;
+      border-radius: 6px;
+      background: #fff;
+      color: #493b2e;
+      font: 700 .8rem/1 system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .botoes-camada button:hover:not(:disabled) { background: #eef4f0; border-color: #527a61; }
+    .botoes-camada button:disabled { opacity: .35; cursor: default; }
+
+    .sem-camadas { margin: 0; color: #8a7d70; font-size: .82rem; }
+
+    @media (max-width: 900px) {
+      .pagina { grid-template-columns: minmax(105px, 160px) 1fr; }
+      .camadas { grid-column: 1 / -1; grid-row: auto; max-height: none; }
+      .lista-camadas { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+    }
+
     @media (max-width: 600px) {
       body { padding: 12px; }
       .pagina { grid-template-columns: 76px 1fr; gap: 12px; }
@@ -411,6 +496,13 @@
       <a class="escrever-carta" href="/painelsentir/escrevercarta">Escrever carta</a>
     </div>
   </main>
+
+  <aside class="camadas" id="camadas" aria-label="Camadas do quadro">
+    <h2>Camadas</h2>
+    <p class="dica">A foto do topo da lista fica na frente. Arraste para reorganizar ou use as setas. Você também pode soltar aqui uma foto da coluna da esquerda para adicioná-la ao quadro.</p>
+    <ol class="lista-camadas" id="listaCamadas"></ol>
+    <p class="sem-camadas" id="semCamadas">Nenhuma foto no quadro ainda.</p>
+  </aside>
   </div>
 
   <div class="visualizador-foto" id="visualizadorFoto" role="dialog" aria-modal="true" aria-label="Foto ampliada">
@@ -635,6 +727,7 @@
         foto.classList.remove("selecionada");
       });
       if (item) item.classList.add("selecionada");
+      marcarCamadaSelecionada();
     }
 
     function aplicarRecorteNaImagem(item, recorte) {
@@ -655,16 +748,144 @@
       imagem.style.clipPath = `polygon(${pontos.map((ponto) => `${ponto.x * 100}% ${ponto.y * 100}%`).join(", ")})`;
     }
 
+    // ---- Camadas: a ordem dos elementos na moldura define quem fica na frente (o último fica por cima).
+    const listaCamadas = document.getElementById("listaCamadas");
+    const painelCamadas = document.getElementById("camadas");
+    const semCamadas = document.getElementById("semCamadas");
+    let proximoIdFoto = 1;
+    let camadaArrastada = null;
+
+    const fotosNoQuadro = () => [...folha.querySelectorAll(".foto-item")];
+
+    function marcarCamadaSelecionada() {
+      const selecionada = folha.querySelector(".foto-item.selecionada");
+      listaCamadas.querySelectorAll(".camada").forEach((camada) => {
+        camada.classList.toggle("selecionada", Boolean(selecionada) && camada.dataset.id === selecionada.dataset.id);
+      });
+    }
+
+    // Move a foto para a posição "posicao" da lista (0 = frente).
+    function moverCamada(item, posicao) {
+      const ordemFrente = fotosNoQuadro().reverse().filter((foto) => foto !== item);
+      posicao = Math.max(0, Math.min(posicao, ordemFrente.length));
+      ordemFrente.splice(posicao, 0, item);
+      ordemFrente.reverse().forEach((foto) => folha.appendChild(foto));
+    }
+
+    function atualizarCamadas() {
+      const ordemFrente = fotosNoQuadro().reverse();
+      semCamadas.hidden = ordemFrente.length > 0;
+      listaCamadas.replaceChildren(...ordemFrente.map((item, indice) => {
+        const camada = document.createElement("li");
+        camada.className = "camada";
+        camada.draggable = true;
+        camada.dataset.id = item.dataset.id;
+
+        const miniatura = document.createElement("img");
+        miniatura.src = item.querySelector(".foto-quadro").src;
+        miniatura.alt = "";
+        const rotacao = Number(item.dataset.rotacao) || 0;
+        if (rotacao) miniatura.style.transform = `rotate(${rotacao}deg)`;
+
+        const nome = document.createElement("span");
+        nome.className = "nome-camada";
+        nome.innerHTML = `Foto ${item.dataset.id}<small>${indice === 0 ? "na frente" : indice === ordemFrente.length - 1 ? "no fundo" : `camada ${indice + 1}`}</small>`;
+
+        const botoes = document.createElement("span");
+        botoes.className = "botoes-camada";
+        const subir = document.createElement("button");
+        subir.type = "button";
+        subir.textContent = "▲";
+        subir.title = "Trazer para frente";
+        subir.setAttribute("aria-label", "Trazer esta foto uma camada para frente");
+        subir.disabled = indice === 0;
+        subir.addEventListener("click", (evento) => { evento.stopPropagation(); moverCamada(item, indice - 1); selecionarFoto(item); });
+        const descer = document.createElement("button");
+        descer.type = "button";
+        descer.textContent = "▼";
+        descer.title = "Enviar para trás";
+        descer.setAttribute("aria-label", "Enviar esta foto uma camada para trás");
+        descer.disabled = indice === ordemFrente.length - 1;
+        descer.addEventListener("click", (evento) => { evento.stopPropagation(); moverCamada(item, indice + 1); selecionarFoto(item); });
+        botoes.append(subir, descer);
+
+        camada.append(miniatura, nome, botoes);
+        camada.addEventListener("click", (evento) => { evento.stopPropagation(); selecionarFoto(item); });
+        camada.addEventListener("dragstart", (evento) => {
+          camadaArrastada = item;
+          camada.classList.add("arrastando");
+          evento.dataTransfer.effectAllowed = "move";
+          evento.dataTransfer.setData("application/x-camada", item.dataset.id);
+        });
+        camada.addEventListener("dragend", () => {
+          camadaArrastada = null;
+          listaCamadas.querySelectorAll(".camada").forEach((c) => c.classList.remove("arrastando", "alvo-acima", "alvo-abaixo"));
+        });
+        return camada;
+      }));
+      marcarCamadaSelecionada();
+    }
+
+    function posicaoNaLista(evento) {
+      const camadas = [...listaCamadas.querySelectorAll(".camada")];
+      for (let i = 0; i < camadas.length; i++) {
+        const caixa = camadas[i].getBoundingClientRect();
+        if (evento.clientY < caixa.top + caixa.height / 2) return { indice: i, camada: camadas[i], acima: true };
+      }
+      return { indice: camadas.length, camada: camadas[camadas.length - 1], acima: false };
+    }
+
+    painelCamadas.addEventListener("dragover", (evento) => {
+      evento.preventDefault();
+      evento.dataTransfer.dropEffect = camadaArrastada ? "move" : "copy";
+      painelCamadas.classList.toggle("destaque-soltar", !camadaArrastada);
+      listaCamadas.querySelectorAll(".camada").forEach((c) => c.classList.remove("alvo-acima", "alvo-abaixo"));
+      if (camadaArrastada) {
+        const alvo = posicaoNaLista(evento);
+        if (alvo.camada) alvo.camada.classList.add(alvo.acima ? "alvo-acima" : "alvo-abaixo");
+      }
+    });
+
+    painelCamadas.addEventListener("dragleave", (evento) => {
+      if (!painelCamadas.contains(evento.relatedTarget)) {
+        painelCamadas.classList.remove("destaque-soltar");
+        listaCamadas.querySelectorAll(".camada").forEach((c) => c.classList.remove("alvo-acima", "alvo-abaixo"));
+      }
+    });
+
+    painelCamadas.addEventListener("drop", (evento) => {
+      evento.preventDefault();
+      painelCamadas.classList.remove("destaque-soltar");
+      const alvo = posicaoNaLista(evento);
+      if (camadaArrastada) {
+        const ordem = fotosNoQuadro().reverse();
+        const atual = ordem.indexOf(camadaArrastada);
+        moverCamada(camadaArrastada, alvo.indice > atual ? alvo.indice - 1 : alvo.indice);
+        selecionarFoto(camadaArrastada);
+        return;
+      }
+      // Foto vinda da coluna da esquerda: entra no centro do quadro, na posição em que foi solta.
+      const url = evento.dataTransfer.getData("text/plain");
+      if (!url) return;
+      const item = colocarFoto(url, 0.35, 0.35);
+      moverCamada(item, alvo.indice);
+      selecionarFoto(item);
+    });
+
+    new MutationObserver(atualizarCamadas).observe(folha, { childList: true });
+
     // Gira a foto inteira (com o recorte) em passos de 90 graus: 0 → 90 → 180 → 270 → 0.
     function definirRotacao(item, graus) {
       const rotacao = ((Number(graus) || 0) % 360 + 360) % 360;
       item.dataset.rotacao = String(rotacao);
       item.style.setProperty("--rotacao", `${rotacao}deg`);
+      if (typeof atualizarCamadas === "function") atualizarCamadas();
     }
 
     function colocarFoto(url, x, y) {
       const item = document.createElement("div");
       item.className = "foto-item";
+      item.dataset.id = String(proximoIdFoto++);
       item.style.left = `${Math.max(0, Math.min(x, 0.7)) * 100}%`;
       item.style.top = `${Math.max(0, Math.min(y, 0.7)) * 100}%`;
 
