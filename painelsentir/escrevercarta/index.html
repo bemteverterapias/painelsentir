@@ -16,47 +16,36 @@
 
     body { margin: 0; min-height: 100vh; padding: 24px; }
 
-    /* Tela dividida: quadro à esquerda e carta à direita. */
+    /* Tela dividida: quadro à esquerda e carta à direita, sempre do mesmo tamanho,
+       com a mesma moldura e na mesma orientação (retrato ou paisagem). */
     main {
-      width: min(1400px, 100%);
-      margin: 0 auto;
+      --proporcao: 210 / 297;
+      --tamanho: min(calc((100vw - 48px - 40px - 18px) / 2), calc((100vh - 140px) * 210 / 297));
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: var(--tamanho) var(--tamanho);
+      justify-content: center;
       align-items: start;
-      gap: 32px;
+      gap: 24px 40px;
     }
 
-    .quadro-secao {
-      position: sticky;
-      top: 24px;
-      display: grid;
-      justify-items: center;
-      align-content: start;
-      gap: 12px;
+    body.horizontal main {
+      --proporcao: 297 / 210;
+      --tamanho: min(calc((100vw - 48px - 40px - 18px) / 2), calc((100vh - 140px) * 297 / 210));
     }
 
-    .coluna-carta { display: grid; gap: 20px; }
+    .quadro-secao,
+    .coluna-carta { width: var(--tamanho); }
 
-    .quadro-secao h1 {
-      margin: 0;
-      font-size: clamp(1.35rem, 3vw, 1.8rem);
-      font-weight: 500;
-    }
+    .quadro-secao { display: grid; justify-items: center; gap: 12px; }
 
     .quadro-miniatura {
       position: relative;
-      /* Ocupa a metade da tela, sem passar da altura visível. */
-      width: min(100%, calc((100vh - 150px) * 210 / 297));
-      aspect-ratio: var(--proporcao, 210 / 297);
+      width: 100%;
+      aspect-ratio: var(--proporcao);
       overflow: hidden;
       background: #fff;
       border: 8px solid #6b4b32;
       box-shadow: 0 8px 22px #30251d35;
-    }
-
-    .quadro-miniatura.horizontal {
-      --proporcao: 297 / 210;
-      width: min(100%, calc((100vh - 150px) * 297 / 210));
     }
 
     .quadro-miniatura img {
@@ -76,12 +65,15 @@
     }
 
     .moldura-carta {
-      min-height: 320px;
-      padding: clamp(22px, 5vw, 42px);
-      border: 12px double #8a674a;
-      outline: 1px solid #c5ad95;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      aspect-ratio: var(--proporcao);
+      overflow: hidden;
+      padding: clamp(18px, 3.2vw, 36px);
+      border: 8px solid #6b4b32;
       background: #fffaf0;
-      box-shadow: 0 10px 26px #30251d24;
+      box-shadow: 0 8px 22px #30251d35;
     }
 
     .titulo-quadro {
@@ -102,8 +94,9 @@
     textarea {
       display: block;
       width: 100%;
-      min-height: max(260px, calc(100vh - 310px));
-      resize: vertical;
+      flex: 1;
+      min-height: 0;
+      resize: none;
       border: 0;
       outline: 0;
       background: repeating-linear-gradient(
@@ -151,18 +144,13 @@
     .encerrar:focus-visible { outline: 3px solid #c5ad95; outline-offset: 3px; }
 
     @media (max-width: 860px) {
-      main { grid-template-columns: 1fr; gap: 24px; }
-      .quadro-secao { position: static; }
-      .quadro-miniatura { width: min(320px, 70vw); }
-      .quadro-miniatura.horizontal { width: min(460px, 100%); }
-      textarea { min-height: 220px; }
+      main { --tamanho: min(calc(100vw - 48px), 420px); grid-template-columns: var(--tamanho); }
+      body.horizontal main { --tamanho: min(calc(100vw - 48px), 600px); }
     }
 
     @media (max-width: 520px) {
       body { padding: 16px; }
-      main { gap: 22px; }
-      .moldura-carta { min-height: 280px; border-width: 8px; }
-      textarea { min-height: 190px; font-size: 1rem; }
+      textarea { font-size: 1rem; }
     }
   </style>
 </head>
@@ -461,6 +449,7 @@
         aviso.hidden = false;
       } else {
         miniatura.classList.toggle("horizontal", quadro.orientacao === "horizontal");
+        document.body.classList.toggle("horizontal", quadro.orientacao === "horizontal");
         // Usa a mesma imagem que é salva no banco, já com os recortes aplicados.
         gerarImagemQuadro(quadro).then((dataUrl) => {
           const imagem = document.createElement("img");
