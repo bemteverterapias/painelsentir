@@ -223,6 +223,13 @@
           : w / lerProporcao(foto.aspectRatio);
 
         ctx.save();
+        // Rotação feita em /painelsentir/montarquadro (0, 90, 180 ou 270 graus, em torno do centro).
+        const rotacao = Number(foto.rotacao) || 0;
+        if (rotacao) {
+          ctx.translate(x + w / 2, y + h / 2);
+          ctx.rotate(rotacao * Math.PI / 180);
+          ctx.translate(-(x + w / 2), -(y + h / 2));
+        }
         ctx.beginPath();
         ctx.rect(x, y, w, h);
         ctx.clip();

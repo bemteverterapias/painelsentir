@@ -158,7 +158,31 @@
     .foto-item:not(.selecionada) .redimensionador,
     .foto-item:not(.selecionada) .alca-largura,
     .foto-item:not(.selecionada) .alca-altura,
-    .foto-item:not(.selecionada) .excluir-foto { display: none; }
+    .foto-item:not(.selecionada) .excluir-foto,
+    .foto-item:not(.selecionada) .girar-foto { display: none; }
+
+    .foto-item { transform: rotate(var(--rotacao, 0deg)); transition: transform .2s ease; }
+
+    .girar-foto {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      z-index: 2;
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      padding: 0;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #527a61;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 1px 5px #0006;
+    }
+
+    .girar-foto:hover { background: #40634d; }
+    .girar-foto svg { width: 16px; height: 16px; }
 
     .foto-item.selecionada { outline: 2px solid #527a61; outline-offset: 3px; }
 
@@ -631,6 +655,13 @@
       imagem.style.clipPath = `polygon(${pontos.map((ponto) => `${ponto.x * 100}% ${ponto.y * 100}%`).join(", ")})`;
     }
 
+    // Gira a foto inteira (com o recorte) em passos de 90 graus: 0 → 90 → 180 → 270 → 0.
+    function definirRotacao(item, graus) {
+      const rotacao = ((Number(graus) || 0) % 360 + 360) % 360;
+      item.dataset.rotacao = String(rotacao);
+      item.style.setProperty("--rotacao", `${rotacao}deg`);
+    }
+
     function colocarFoto(url, x, y) {
       const item = document.createElement("div");
       item.className = "foto-item";
@@ -684,7 +715,19 @@
       alcaAltura.setAttribute("aria-label", "Ajustar altura da foto");
       alcaAltura.addEventListener("pointerdown", iniciarAjusteDimensao);
 
-      item.append(imagem, alca, alcaLargura, alcaAltura, excluir);
+      const girar = document.createElement("button");
+      girar.className = "girar-foto";
+      girar.type = "button";
+      girar.title = "Girar 90°";
+      girar.setAttribute("aria-label", "Girar a foto 90 graus");
+      girar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
+      girar.addEventListener("pointerdown", (evento) => evento.stopPropagation());
+      girar.addEventListener("click", (evento) => {
+        evento.stopPropagation();
+        definirRotacao(item, (Number(item.dataset.rotacao) || 0) + 90);
+      });
+
+      item.append(imagem, alca, alcaLargura, alcaAltura, excluir, girar);
       folha.appendChild(item);
       return item;
     }
@@ -724,7 +767,8 @@
         width: item.style.width || "30%",
         height: item.style.height || "",
         aspectRatio: item.style.aspectRatio || "4 / 3",
-        recorte: item.dataset.recorte ? JSON.parse(item.dataset.recorte) : null
+        recorte: item.dataset.recorte ? JSON.parse(item.dataset.recorte) : null,
+        rotacao: Number(item.dataset.rotacao) || 0
       }));
       const quadro = {
         orientacao: folha.classList.contains("horizontal") ? "horizontal" : "vertical",
@@ -754,6 +798,7 @@
           if (foto.height) item.style.height = foto.height;
           if (foto.aspectRatio) item.style.aspectRatio = foto.aspectRatio;
           if (foto.recorte) aplicarRecorteNaImagem(item, foto.recorte);
+          if (foto.rotacao) definirRotacao(item, foto.rotacao);
         });
       } catch (_) {}
     }
@@ -765,12 +810,13 @@
       const imagem = evento.currentTarget;
       const item = imagem.parentElement;
       selecionarFoto(item);
-      const area = retangulo(folha);
-      const caixa = retangulo(item);
+      const area = { width: folha.clientWidth, height: folha.clientHeight };
+      // Usa a caixa sem rotação (offset*), para a foto girada não "pular" ao arrastar.
+      const caixa = { width: item.offsetWidth, height: item.offsetHeight };
       const inicioX = evento.clientX;
       const inicioY = evento.clientY;
-      const leftInicial = (caixa.left - area.left) / area.width;
-      const topInicial = (caixa.top - area.top) / area.height;
+      const leftInicial = item.offsetLeft / area.width;
+      const topInicial = item.offsetTop / area.height;
       imagem.setPointerCapture(evento.pointerId);
 
       function mover(movimento) {
@@ -800,7 +846,7 @@
       const item = alca.parentElement;
       selecionarFoto(item);
       const area = retangulo(folha);
-      const caixa = retangulo(item);
+      const caixa = { width: item.offsetWidth, height: item.offsetHeight };
       const inicioX = evento.clientX;
       const inicioY = evento.clientY;
       const larguraInicial = caixa.width / area.width;
@@ -841,7 +887,7 @@
       const item = alca.parentElement;
       selecionarFoto(item);
       const area = retangulo(folha);
-      const caixa = retangulo(item);
+      const caixa = { width: item.offsetWidth, height: item.offsetHeight };
       const inicioX = evento.clientX;
       const inicioY = evento.clientY;
       const larguraInicial = caixa.width / area.width;
