@@ -386,7 +386,7 @@
       botaoNovo.disabled = true;
       mostrarAviso("Não foi possível carregar a biblioteca do Supabase. Verifique a conexão com a internet.");
     } else {
-      banco = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      banco = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
       carregar();
     }
   </script>

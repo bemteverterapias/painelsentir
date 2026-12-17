@@ -170,7 +170,7 @@
     const campo = document.getElementById("voucher");
     const mensagem = document.getElementById("mensagem");
     const botao = document.getElementById("entrar");
-    const banco = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+    const banco = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) : null;
 
     function mostrarErro(texto) {
       mensagem.textContent = texto;

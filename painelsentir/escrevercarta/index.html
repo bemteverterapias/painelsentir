@@ -366,7 +366,7 @@
           document.getElementById("mensagem").value
         );
 
-        const banco = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const banco = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
         const { data, error } = await banco.rpc("save_voucher_document", {
           p_code: codigo,
           p_frame: semPrefixo(imagemQuadro),
