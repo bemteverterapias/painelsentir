@@ -16,14 +16,26 @@
 
     body { margin: 0; min-height: 100vh; padding: 24px; }
 
+    /* Tela dividida: quadro à esquerda e carta à direita. */
     main {
-      width: min(900px, 100%);
+      width: min(1400px, 100%);
       margin: 0 auto;
       display: grid;
-      gap: 28px;
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+      gap: 32px;
     }
 
-    .quadro-secao { display: grid; justify-items: center; gap: 10px; }
+    .quadro-secao {
+      position: sticky;
+      top: 24px;
+      display: grid;
+      justify-items: center;
+      align-content: start;
+      gap: 12px;
+    }
+
+    .coluna-carta { display: grid; gap: 20px; }
 
     .quadro-secao h1 {
       margin: 0;
@@ -33,7 +45,8 @@
 
     .quadro-miniatura {
       position: relative;
-      width: min(210px, 48vw);
+      /* Ocupa a metade da tela, sem passar da altura visível. */
+      width: min(100%, calc((100vh - 120px) * 210 / 297));
       aspect-ratio: var(--proporcao, 210 / 297);
       overflow: hidden;
       background: #fff;
@@ -41,7 +54,10 @@
       box-shadow: 0 8px 22px #30251d35;
     }
 
-    .quadro-miniatura.horizontal { --proporcao: 297 / 210; }
+    .quadro-miniatura.horizontal {
+      --proporcao: 297 / 210;
+      width: min(100%, calc((100vh - 120px) * 297 / 210));
+    }
 
     .quadro-miniatura img {
       position: absolute;
@@ -86,7 +102,7 @@
     textarea {
       display: block;
       width: 100%;
-      min-height: 220px;
+      min-height: max(260px, calc(100vh - 330px));
       resize: vertical;
       border: 0;
       outline: 0;
@@ -133,6 +149,14 @@
     .encerrar:disabled { opacity: .65; cursor: progress; transform: none; }
     .encerrar:focus-visible { outline: 3px solid #c5ad95; outline-offset: 3px; }
 
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; gap: 24px; }
+      .quadro-secao { position: static; }
+      .quadro-miniatura { width: min(320px, 70vw); }
+      .quadro-miniatura.horizontal { width: min(460px, 100%); }
+      textarea { min-height: 220px; }
+    }
+
     @media (max-width: 520px) {
       body { padding: 16px; }
       main { gap: 22px; }
@@ -149,6 +173,7 @@
       <p class="sem-quadro" id="semQuadro" hidden>Você ainda não salvou um quadro. <a href="/painelsentir/montarquadro">Monte e salve seu quadro</a> para exibi-lo aqui.</p>
     </section>
 
+    <div class="coluna-carta">
     <section class="moldura-carta" aria-labelledby="tituloMensagem">
       <input class="titulo-quadro" id="tituloQuadroTexto" type="text" placeholder="Nome do quadro" aria-label="Nome do quadro">
       <textarea id="mensagem" placeholder="Escreva sua mensagem aqui…" aria-label="Mensagem sobre o significado do quadro"></textarea>
@@ -157,6 +182,7 @@
     <div class="acoes">
       <button class="encerrar" id="encerrar" type="button">Encerrar experiência</button>
       <p class="status-encerrar" id="statusEncerrar" role="status" aria-live="polite"></p>
+    </div>
     </div>
   </main>
 
