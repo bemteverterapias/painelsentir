@@ -367,16 +367,38 @@
         );
 
         const banco = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-        const { data, error } = await banco.rpc("save_voucher_document", {
-          p_code: codigo,
-          p_frame: semPrefixo(imagemQuadro),
-          p_letter: semPrefixo(imagemCarta)
-        });
+        const salvar = async () => {
+          const { data, error } = await banco.rpc("save_voucher_document", {
+            p_code: codigo,
+            p_frame: semPrefixo(imagemQuadro),
+            p_letter: semPrefixo(imagemCarta)
+          });
+          if (error) throw error;
+          return data;
+        };
+        // Marca o voucher como usado: só acontece aqui, ao encerrar a experiência.
+        const marcarUsado = async () => {
+          const { data, error } = await banco.rpc("use_voucher", { p_code: codigo });
+          if (error) throw error;
+          return data;
+        };
 
-        if (error) throw error;
-        if (data !== "ok") {
-          mostrarStatus("Não encontramos o voucher desta sessão. Entre novamente pela tela inicial.", "erro");
-          return;
+        let salvo = await salvar();
+        if (salvo === "ok") {
+          await marcarUsado();
+        } else {
+          // Caso o banco só aceite o documento de voucher já usado: marca e salva de novo.
+          const uso = await marcarUsado();
+          if (uso === "used") {
+            mostrarStatus("Este voucher já foi utilizado em outra experiência.", "erro");
+            return;
+          }
+          if (uso !== "ok") {
+            mostrarStatus("Não encontramos o voucher desta sessão. Entre novamente pela tela inicial.", "erro");
+            return;
+          }
+          salvo = await salvar();
+          if (salvo !== "ok") throw new Error("documento não salvo");
         }
 
         mostrarStatus("Sua experiência foi salva. Obrigado!", "sucesso");

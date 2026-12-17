@@ -209,12 +209,20 @@
       botao.textContent = "Verificando…";
 
       try {
-        const { data, error } = await banco.rpc("use_voucher", { p_code: codigo });
+        // Só confere o voucher: ele é marcado como usado ao encerrar a experiência.
+        const { data: encontrados, error } = await banco
+          .from("vouchers")
+          .select("is_activated")
+          .eq("code", codigo)
+          .limit(1);
 
         if (error) {
           mostrarErro("Não foi possível validar o voucher agora. Tente novamente em instantes.");
           return;
         }
+
+        const voucher = encontrados && encontrados[0];
+        const data = !voucher ? "not_found" : voucher.is_activated ? "ok" : "used";
 
         if (data === "ok") {
           sessionStorage.setItem("voucher", codigo);
