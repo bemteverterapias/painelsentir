@@ -46,7 +46,7 @@
     .quadro-miniatura {
       position: relative;
       /* Ocupa a metade da tela, sem passar da altura visível. */
-      width: min(100%, calc((100vh - 120px) * 210 / 297));
+      width: min(100%, calc((100vh - 150px) * 210 / 297));
       aspect-ratio: var(--proporcao, 210 / 297);
       overflow: hidden;
       background: #fff;
@@ -56,7 +56,7 @@
 
     .quadro-miniatura.horizontal {
       --proporcao: 297 / 210;
-      width: min(100%, calc((100vh - 120px) * 297 / 210));
+      width: min(100%, calc((100vh - 150px) * 297 / 210));
     }
 
     .quadro-miniatura img {
@@ -102,7 +102,7 @@
     textarea {
       display: block;
       width: 100%;
-      min-height: max(260px, calc(100vh - 330px));
+      min-height: max(260px, calc(100vh - 310px));
       resize: vertical;
       border: 0;
       outline: 0;
@@ -118,7 +118,8 @@
 
     textarea::placeholder { color: #9a8a78; }
 
-    .acoes { display: grid; justify-items: center; gap: 12px; padding-bottom: 12px; }
+    /* Botão centralizado na tela, abaixo do quadro e da carta. */
+    .acoes { grid-column: 1 / -1; display: grid; justify-items: center; gap: 12px; padding-bottom: 12px; }
 
     .status-encerrar {
       margin: 0;
@@ -167,8 +168,7 @@
 </head>
 <body>
   <main>
-    <section class="quadro-secao" aria-labelledby="tituloQuadro">
-      <h1 id="tituloQuadro">Meu quadro</h1>
+    <section class="quadro-secao" aria-label="Meu quadro">
       <div class="quadro-miniatura" id="quadroMiniatura" aria-label="Miniatura do quadro salvo"></div>
       <p class="sem-quadro" id="semQuadro" hidden>Você ainda não salvou um quadro. <a href="/painelsentir/montarquadro">Monte e salve seu quadro</a> para exibi-lo aqui.</p>
     </section>
@@ -179,10 +179,11 @@
       <textarea id="mensagem" placeholder="Escreva sua mensagem aqui…" aria-label="Mensagem sobre o significado do quadro"></textarea>
     </section>
 
+    </div>
+
     <div class="acoes">
       <button class="encerrar" id="encerrar" type="button">Encerrar experiência</button>
       <p class="status-encerrar" id="statusEncerrar" role="status" aria-live="polite"></p>
-    </div>
     </div>
   </main>
 
